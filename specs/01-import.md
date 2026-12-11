@@ -1,6 +1,6 @@
 # 01 Import
 
-Loads the six CSV files in `assignment_data/toy_data` into the data model described in the README.
+Loads the six CSV files in `assignment_data/toy_data` into the data model described in [docs/data-model.md](../docs/data-model.md).
 Terms are defined in [00-overview.md](00-overview.md). Rule numbers continue across the spec files, so each one is unique.
 
 # File to table
