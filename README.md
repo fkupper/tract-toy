@@ -129,6 +129,7 @@ part_sources              0
 
 1. This is the last chunk, so all the requirements are now implemented. A finisher can see which toys are affected and why, and flag a supplier after confirming it.
 2. I also checked with claude which shortcuts were taken in the UI (deliberaly asked it to because I am out of time). The main shortcuts are no automated frontend tests and no URLs for the screens, and I am keeping both out due to time. With more time I would start with the tests, because a mistake in the UI could hide an affected toy.
+3. I added a router, it was horible to navigate the app without it. 
 
 # data relation model
 

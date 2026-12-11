@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useParams } from 'react-router'
 import type { SignedInApi } from '../api/client'
 import type { components } from '../api/schema'
 import { formatCents, formatNumber, formatText } from '../lib/format'
@@ -8,10 +9,9 @@ type Toy = components['schemas']['ToyDetail']
 type Part = components['schemas']['PartItem']
 type Source = components['schemas']['SourceItem']
 
-type Props = { api: SignedInApi; toyId: number }
-
 // R30
-export default function ToyDetail({ api, toyId }: Props) {
+export default function ToyDetail({ api }: { api: SignedInApi }) {
+  const toyId = Number(useParams().toyId)
   const load = useCallback(
     () => api.GET('/toys/{toy_id}', { params: { path: { toy_id: toyId } } }),
     [api, toyId],

@@ -1,12 +1,11 @@
 import { useCallback } from 'react'
+import { Link } from 'react-router'
 import type { SignedInApi } from '../api/client'
 import { formatCents, formatNumber, formatText } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 
-type Props = { api: SignedInApi; onOpenToy: (id: number) => void }
-
 // R29
-export default function Toys({ api, onOpenToy }: Props) {
+export default function Toys({ api }: { api: SignedInApi }) {
   const [result] = useLoad(useCallback(() => api.GET('/toys'), [api]))
 
   return (
@@ -36,15 +35,7 @@ export default function Toys({ api, onOpenToy }: Props) {
               {affectedFirst(result.data).map((toy) => (
                 <tr key={toy.id}>
                   <td>
-                    <a
-                      href="#"
-                      onClick={(event) => {
-                        event.preventDefault()
-                        onOpenToy(toy.id)
-                      }}
-                    >
-                      {formatText(toy.name)}
-                    </a>
+                    <Link to={`/toys/${toy.id}`}>{formatText(toy.name)}</Link>
                   </td>
                   <td>{toy.toy_code}</td>
                   <td>{formatCents(toy.retail_price_cents)}</td>
