@@ -1,5 +1,6 @@
 """Loads the CSV files into the database. The rules (R1, R2...) are in specs/01-import.md."""
 
+import re
 from pathlib import Path
 
 from sqlalchemy import delete
@@ -28,6 +29,9 @@ def run_import(session: Session, folder: Path) -> None:
     session.add_all(load_suppliers(files["suppliers.csv"]))
     session.flush()
     session.add_all(load_factories(files["factories.csv"]))
+    session.add_all(load_parts(files["parts.csv"]))
+    session.flush()
+    session.add_all(load_part_sources(files["parts.csv"]))
     session.flush()
 
 
@@ -73,6 +77,37 @@ def load_factories(file: CsvFile) -> list[Factory]:
     ]
 
 
+def load_parts(file: CsvFile) -> list[Part]:
+    """A part has one row per source, so its ID can repeat. The first name is kept."""
+    parts: dict[str, Part] = {}
+    for row in file.rows:
+        part_id = row.values["part_id"]
+        if part_id not in parts:
+            parts[part_id] = Part(id=part_id, name=text(row.values["part_name"]))
+    return list(parts.values())
+
+
+def load_part_sources(file: CsvFile) -> list[PartSource]:
+    return [
+        PartSource(
+            part_id=row.values["part_id"],
+            factory_id=row.values["factory_id"],
+            unit_cost_cents=cents(row.values["unit_cost_usd"]),
+        )
+        for row in file.rows
+    ]
+
+
 def text(value: str) -> str | None:
     """An empty value is stored as null, never guessed (R9)."""
     return value or None
+
+
+def cents(value: str) -> int | None:
+    """Converts "4.4" to 440 without using floats (R12). None if it is not valid."""
+    match = re.fullmatch(r"([0-9]{1,9})(?:\.([0-9]{1,2}))?", value)
+    if match is None:
+        return None
+    whole, decimals = match.groups(default="")
+    amount = int(whole) * 100 + int(decimals.ljust(2, "0"))
+    return amount or None  # must be above zero
