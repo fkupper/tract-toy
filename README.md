@@ -86,7 +86,7 @@ part_sources              0
 
 1. first implement user seeding, then I am adding the FE boilerplate code with the first user selection screen next
 2. FE stack ready, connected with api specs from the BE
-
+3. user picker added, now I am sure both fe and be are working without any major tech hiccup, so I will finish epccing everything else, then implement.
 
 # data relation model
 

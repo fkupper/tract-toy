@@ -1,26 +1,34 @@
-import { useEffect, useState } from 'react'
-import { api } from './api/client'
+import { useState } from 'react'
+import { deleteSession, loadSession, saveSession, type Session } from './session'
+import UserPicker from './UserPicker'
 
 export default function App() {
-  const [status, setStatus] = useState('checking...')
+  const [session, setSession] = useState(loadSession)
 
-  // The empty list at the end means: run once, when the page opens.
-  useEffect(() => {
-    async function checkHealth() {
-      try {
-        const { data } = await api.GET('/health')
-        setStatus(data?.status ?? 'error')
-      } catch {
-        setStatus('not reachable')
-      }
-    }
-    checkHealth()
-  }, [])
+  function signIn(newSession: Session) {
+    saveSession(newSession)
+    setSession(newSession)
+  }
+
+  function signOut() {
+    deleteSession()
+    setSession(null)
+  }
+
+  if (!session) return <UserPicker onSignIn={signIn} />
 
   return (
     <>
-      <h1>FairToy</h1>
-      <p>Backend: {status}</p>
+      <nav>
+        <ul>
+          <li><strong>FairToy</strong></li>
+        </ul>
+        <ul>
+          <li>{session.user_name}</li>
+          <li><button className="secondary" onClick={signOut}>Sign out</button></li>
+        </ul>
+      </nav>
+      <h1>{session.finisher_name}</h1>
     </>
   )
 }
