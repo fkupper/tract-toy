@@ -48,22 +48,27 @@ SUP-1,Orient,Poland
     "factories.csv": """\
 factory_id,supplier_id,factory_name,address_line,city,country
 FAC-1,SUP-1,Plant,,,Vietnam
+FAC-2,SUP-9,Plant,,,Vietnam
 """,
     "parts.csv": """\
 part_id,part_name,supplier_id,factory_id,unit_cost_usd
 PRT-1,wheel,SUP-1,FAC-1,1.234
 PRT-2,axle,SUP-9,FAC-1,1
 PRT-3,door,,FAC-1,1
+PRT-4,roof,SUP-9,FAC-2,1
 """,
     "toys.csv": """\
 toy_id,toy_name,finisher_id,retail_price_usd,units_per_year
 TOY-1,Car,FIN-1,-5,NaN
 TOY-2,Extra,FIN-1,5,100,extra
 TOY-3,Short,FIN-1
+TOY-4,Boat,FIN-9,5,100
 """,
     "bill_of_materials.csv": """\
 toy_id,part_id,quantity
 TOY-1,PRT-1,0
+TOY-1,PRT-9,1
+TOY-4,PRT-4,1
 """,
 }
 
@@ -79,6 +84,11 @@ def test_bad_rows_are_reported(tmp_path):
     assert found == {
         ("finishers.csv", 2, "R8: finisher_name is empty", "kept"),
         ("finishers.csv", 3, "R8: finisher_id is empty", "discarded"),
+        ("factories.csv", 3, "R6: supplier_id SUP-9 does not exist in suppliers.csv", "discarded"),
+        ("parts.csv", 5, "R6: factory_id FAC-2 was discarded from factories.csv", "discarded"),
+        ("toys.csv", 5, "R6: finisher_id FIN-9 does not exist in finishers.csv", "discarded"),
+        ("bill_of_materials.csv", 3, "R6: part_id PRT-9 does not exist in parts.csv", "discarded"),
+        ("bill_of_materials.csv", 4, "R6: toy_id TOY-4 was discarded from toys.csv, part_id PRT-4 was discarded from parts.csv", "discarded"),
         ("parts.csv", 2, "R8: unit_cost_usd '1.234' is not a number above zero with up to two decimals", "kept"),
         ("parts.csv", 3, "R4: supplier_id 'SUP-9' does not own FAC-1, used SUP-1", "fixed"),
         ("parts.csv", 4, "R4: supplier_id '' does not own FAC-1, used SUP-1", "fixed"),

@@ -30,12 +30,25 @@ ID_COLUMNS = {
     "bill_of_materials.csv": ["toy_id", "part_id"],
 }
 
+# Columns that point to a row in another file, where the column has the same name (R6).
+REFERENCES = {
+    "factories.csv": {"supplier_id": "suppliers.csv"},
+    "parts.csv": {"factory_id": "factories.csv"},
+    "toys.csv": {"finisher_id": "finishers.csv"},
+    "bill_of_materials.csv": {"toy_id": "toys.csv", "part_id": "parts.csv"},
+}
+
 
 def run_import(session: Session, folder: Path) -> Report:
     """Replaces all imported data. The caller commits, or rolls back on an error."""
     files = read_files(folder)  # may stop the import, so it runs before any change
     report = Report()
-    rows = {name: usable_rows(file, report) for name, file in files.items()}
+
+    # The files are in order: each one comes after the files it points to.
+    rows: dict[str, list[Row]] = {}
+    for name, file in files.items():
+        usable = usable_rows(file, report)
+        rows[name] = linked_rows(name, usable, files, rows, report)
 
     delete_existing(session)
 
@@ -79,6 +92,43 @@ def usable_rows(file: CsvFile, report: Report) -> list[Row]:
 
         usable.append(row)
     return usable
+
+
+def linked_rows(
+    name: str,
+    rows: list[Row],
+    files: dict[str, CsvFile],
+    accepted: dict[str, list[Row]],
+    report: Report,
+) -> list[Row]:
+    """Discards rows pointing to an ID that was not imported (R6)."""
+    references = REFERENCES.get(name, {})
+    imported = {
+        column: {row.values[column] for row in accepted[target]}
+        for column, target in references.items()
+    }
+    listed = {
+        column: {row.values.get(column) for row in files[target].rows}
+        for column, target in references.items()
+    }
+
+    linked = []
+    for row in rows:
+        broken = []
+        for column, target in references.items():
+            value = row.values[column]
+            if value not in imported[column]:
+                problem = (
+                    f"was discarded from {target}"
+                    if value in listed[column]
+                    else f"does not exist in {target}"
+                )
+                broken.append(f"{column} {value} {problem}")
+        if broken:
+            report.discarded(row, f"R6: {', '.join(broken)}")
+        else:
+            linked.append(row)
+    return linked
 
 
 # Loading each table
@@ -139,8 +189,8 @@ def load_part_sources(
     owners = {factory.id: factory.supplier_id for factory in factories}
     for row in rows:
         supplier_id, factory_id = row.values["supplier_id"], row.values["factory_id"]
-        owner = owners.get(factory_id)
-        if owner and supplier_id != owner:
+        owner = owners[factory_id]
+        if supplier_id != owner:
             reason = f"R4: supplier_id '{supplier_id}' does not own {factory_id}"
             report.fixed(row, f"{reason}, used {owner}")
 
