@@ -40,6 +40,7 @@ BROKEN_FILES = {
 finisher_id,finisher_name,hq_country
 FIN-1,,Denmark
 ,No ID,Denmark
+FIN-1,Again,Denmark
 """,
     "suppliers.csv": """\
 supplier_id,supplier_name,hq_country
@@ -49,6 +50,7 @@ SUP-1,Orient,Poland
 factory_id,supplier_id,factory_name,address_line,city,country
 FAC-1,SUP-1,Plant,,,Vietnam
 FAC-2,SUP-9,Plant,,,Vietnam
+FAC-3,SUP-1,Plant,,,Vietnam
 """,
     "parts.csv": """\
 part_id,part_name,supplier_id,factory_id,unit_cost_usd
@@ -56,6 +58,8 @@ PRT-1,wheel,SUP-1,FAC-1,1.234
 PRT-2,axle,SUP-9,FAC-1,1
 PRT-3,door,,FAC-1,1
 PRT-4,roof,SUP-9,FAC-2,1
+PRT-2,axle,SUP-1,FAC-1,3
+PRT-2,rod,SUP-1,FAC-3,2
 """,
     "toys.csv": """\
 toy_id,toy_name,finisher_id,retail_price_usd,units_per_year
@@ -63,12 +67,14 @@ TOY-1,Car,FIN-1,-5,NaN
 TOY-2,Extra,FIN-1,5,100,extra
 TOY-3,Short,FIN-1
 TOY-4,Boat,FIN-9,5,100
+TOY-1,Car,FIN-1,5,100
 """,
     "bill_of_materials.csv": """\
 toy_id,part_id,quantity
 TOY-1,PRT-1,0
 TOY-1,PRT-9,1
 TOY-4,PRT-4,1
+TOY-1,PRT-1,4
 """,
 }
 
@@ -84,6 +90,11 @@ def test_bad_rows_are_reported(tmp_path):
     assert found == {
         ("finishers.csv", 2, "R8: finisher_name is empty", "kept"),
         ("finishers.csv", 3, "R8: finisher_id is empty", "discarded"),
+        ("finishers.csv", 4, "R7: finisher_id FIN-1 already on line 2", "discarded"),
+        ("parts.csv", 6, "R7: part_id PRT-2 and factory_id FAC-1 already on line 3", "discarded"),
+        ("parts.csv", 7, "R7: PRT-2 is already named 'axle', so part_name 'rod' is ignored", "kept"),
+        ("toys.csv", 6, "R7: toy_id TOY-1 and finisher_id FIN-1 already on line 2", "discarded"),
+        ("bill_of_materials.csv", 5, "R7: toy_id TOY-1 and part_id PRT-1 already on line 2", "discarded"),
         ("factories.csv", 3, "R6: supplier_id SUP-9 does not exist in suppliers.csv", "discarded"),
         ("parts.csv", 5, "R6: factory_id FAC-2 was discarded from factories.csv", "discarded"),
         ("toys.csv", 5, "R6: finisher_id FIN-9 does not exist in finishers.csv", "discarded"),
@@ -103,5 +114,5 @@ def test_bad_rows_are_reported(tmp_path):
     with SessionLocal() as session:
         assert session.scalars(select(Finisher.name)).all() == [None]
         assert session.scalars(select(Toy.toy_code)).all() == ["TOY-1"]
-        assert session.scalars(select(PartSource.unit_cost_cents)).all() == [None, 100, 100]
+        assert session.scalars(select(PartSource.unit_cost_cents)).all() == [None, 100, 100, 200]
         assert session.scalars(select(BillOfMaterials.quantity)).all() == [None]

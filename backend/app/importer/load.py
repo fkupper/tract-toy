@@ -38,6 +38,16 @@ REFERENCES = {
     "bill_of_materials.csv": {"toy_id": "toys.csv", "part_id": "parts.csv"},
 }
 
+# Two rows of a file can't have the same values in these columns (R7).
+UNIQUE_COLUMNS = {
+    "finishers.csv": ["finisher_id"],
+    "suppliers.csv": ["supplier_id"],
+    "factories.csv": ["factory_id"],
+    "parts.csv": ["part_id", "factory_id"],
+    "toys.csv": ["toy_id", "finisher_id"],
+    "bill_of_materials.csv": ["toy_id", "part_id"],
+}
+
 
 def run_import(session: Session, folder: Path) -> Report:
     """Replaces all imported data. The caller commits, or rolls back on an error."""
@@ -48,7 +58,8 @@ def run_import(session: Session, folder: Path) -> Report:
     rows: dict[str, list[Row]] = {}
     for name, file in files.items():
         usable = usable_rows(file, report)
-        rows[name] = linked_rows(name, usable, files, rows, report)
+        linked = linked_rows(name, usable, files, rows, report)
+        rows[name] = unique_rows(name, linked, report)
 
     delete_existing(session)
 
@@ -131,6 +142,19 @@ def linked_rows(
     return linked
 
 
+def unique_rows(name: str, rows: list[Row], report: Report) -> list[Row]:
+    """Keeps the first of several conflicting rows and discards the others (R7)."""
+    columns = UNIQUE_COLUMNS[name]
+    first_rows: dict[tuple[str, ...], Row] = {}
+    for row in rows:
+        key = tuple(row.values[column] for column in columns)
+        first = first_rows.setdefault(key, row)
+        if first is not row:
+            same = " and ".join(f"{column} {row.values[column]}" for column in columns)
+            report.discarded(row, f"R7: {same} already on line {first.line_number}")
+    return list(first_rows.values())
+
+
 # Loading each table
 
 
@@ -179,6 +203,9 @@ def load_parts(rows: list[Row], report: Report) -> list[Part]:
         name = text(row, "part_name", report)
         part = parts.setdefault(part_id, Part(id=part_id, name=name))
         part.name = part.name or name
+        if name and name != part.name:
+            reason = f"R7: {part_id} is already named '{part.name}'"
+            report.kept(row, f"{reason}, so part_name '{name}' is ignored")
     return list(parts.values())
 
 
