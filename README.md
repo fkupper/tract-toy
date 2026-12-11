@@ -67,3 +67,8 @@ The smaller items left out are listed in each file in [specs/](specs/).
 - [Data model](docs/data-model.md)
 - [Journal](docs/journal.md): how I worked through the assignment
 - [Specs](specs/00-overview.md): requirements and decisions
+
+# Time spent
+
+I clearly spent more than 3 hours, probably around 4, a bit more. 
+The main reason is because I am not super fluent with python ecosystem and with creating UI from scratch. It took me a while to figure things out, and I did not wanted to blindly accept claude's suggestions. 
