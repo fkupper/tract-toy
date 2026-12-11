@@ -3,7 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine, pool
 
-# When app/models.py exists, import it here: Alembic only sees imported models.
+import app.models  # noqa: F401  Alembic only sees imported models
 from app.database import DATABASE_URL, Base
 
 if context.config.config_file_name is not None:

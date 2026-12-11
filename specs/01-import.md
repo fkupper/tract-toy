@@ -65,12 +65,13 @@ Not imported from CSV: users (seeded, see 02) and flags (start empty, see 04).
   - Example: FAC-0012 and FAC-0014 are both "Everstar Group — Penang Plant", at different addresses.
 - **R11 Unused records are kept**: Given a supplier or factory makes no parts, when imported, then it is still saved.
   - Example: SUP-038 has no factories, and 46 factories make no parts.
-- **R12 Exact money**: Prices and costs are stored as exact decimals, never as floating point.
+- **R12 Exact money**: Prices and costs are stored as whole cents (integers), never as floating point. A value with more than two decimals is invalid (R8), so nothing is rounded.
 
 # Decision log
 
 1. Import what we can and report the rest. Rejected: failing the whole import on one bad row, because customer data is expected to be messy. The risk is that a discarded row hides an exposed toy, so no row is discarded silently. The current files trigger none of R4, R6, R7 or R8, so their report is empty and no discarded rows file is generated.
 2. Importing again replaces everything, flags included. Rejected: updating existing records, because the CSVs are a one-time seed.
+3. Money is stored as integer cents. Rejected: exact decimals, which SQLite stores as floating point (see [tech.md](tech.md)).
 
 # Out of scope
 

@@ -44,6 +44,11 @@ The API runs at http://127.0.0.1:8000, with its docs at http://127.0.0.1:8000/do
 1. I reasoned with claude by comparing my knowledge and terminology in the PHP/Laravel ecosystem and resoning about Python ecosystem equivalents. The focus was mainly database abstraction layer, api, testing and migrations. My point is to prove knowledge is transferable. 
 2. Running the health endpoint works.
 
+## 5. Data import spec implementation
+
+1. My goal is now to start implemenmting this and have the database ready with the imported data. I will take it requirement by requirement, tackling them together when applicable.
+
+
 # data relation model
 
 ```mermaid
@@ -73,7 +78,7 @@ erDiagram
         string finisher_id FK "unique with toy_code"
         string toy_code "toy_id in the CSV"
         string name
-        decimal retail_price_usd
+        int retail_price_cents
         int units_per_year
     }
     bill_of_materials {
@@ -88,14 +93,14 @@ erDiagram
     part_sources {
         string part_id PK, FK
         string factory_id PK, FK
-        decimal unit_cost_usd
+        int unit_cost_cents
     }
     factories {
         string id PK
         string supplier_id FK
         string name
-        string address_line "can be missing"
-        string city "can be missing"
+        string address_line
+        string city
         string country
     }
     suppliers {
@@ -119,4 +124,7 @@ erDiagram
 - A part has one or more sources. A `part_source` is the factory that makes the part and its cost; the supplier comes from the factory.
 - A supplier has many factories.
 - A flag is one finisher's finding about a supplier, with at most one active flag per finisher and supplier.
+- Prices and costs are stored as integer cents.
+- Only IDs and `toy_code` are required in the imported tables. Any other value can be empty, because the import keeps rows with missing or invalid values.
+- `users` and `flags` are planned and don't exist in the database yet.
 - Exposure is not a table. It is calculated from the toy's parts, their sources and the finisher's active flags.
