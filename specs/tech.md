@@ -33,15 +33,18 @@ Run from `backend/`.
 
 `uv run` uses the project's `.venv`, so there is no need to activate it.
 
-# Files
+# API spec
 
-- `backend/app/main.py`: the API and its routes
-- `backend/app/auth.py`: the user list and sign-in routes
-- `backend/app/database.py`: connection, session, and the `Base` class models extend
-- `backend/app/models.py`: the database tables
-- `backend/app/importer/`: the CSV import
-- `backend/migrations/`: Alembic setup; migrations go in `versions/`
-- `backend/fairtoy.db`: the database, not in git. The `DATABASE_URL` environment variable points to another one
+FastAPI generates an OpenAPI spec from the routes, and the React app gets its types from it:
+
+```
+FastAPI routes -> frontend/openapi.json -> frontend/src/api/schema.d.ts -> React
+```
+
+`npm run api` (from `frontend/`) regenerates both files. The backend doesn't need to be running. Both files are in git, so an API change shows up in the diff, and neither is edited by hand.
+
+- Every route needs a Pydantic response model. Without one, the frontend gets no useful type.
+- Types are checked by `npm run build`, not while the app runs. If nobody runs `npm run api` after an API change, the types are out of date.
 
 # Decision log
 
@@ -51,3 +54,8 @@ Run from `backend/`.
    - Most columns can't be altered, so Alembic rebuilds the table instead (`render_as_batch`).
 3. Money is stored as integer cents. Rejected: `DECIMAL`, which SQLite stores as floating point. No price or cost in the CSVs has more than two decimals.
 4. Python 3.13. Rejected: 3.15, the newest installed, to be safer on library support.
+5. React with Vite and TypeScript. 
+6. `openapi-typescript` and `openapi-fetch` for the API client. 
+7. Plain React for loading data. Rejected for now: TanStack Query, until the app needs caching or refetching.
+8. Pico CSS, which styles plain HTML. It is simple enough
+9. Vite forwards `/api` to FastAPI. Rejected: CORS in FastAPI. This only works in development, and deployment is out of scope for now, I may deploy it later.

@@ -12,6 +12,22 @@ uv run fastapi dev             # start the API
 
 The API runs at http://127.0.0.1:8000, with its docs at http://127.0.0.1:8000/docs. The import lists any problems in `import_output/report.csv`, and saves discarded rows in `import_output/discarded/`. Run the tests with `uv run pytest`, also from `backend/`.
 
+# Running the frontend
+
+Needs [Node.js](https://nodejs.org) 22.12 or newer. Start the backend first, then in another terminal:
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+The app runs at http://localhost:5173.
+
+If another program uses port 8000, start the backend on another port with `uv run fastapi dev --port 8001`, and tell the frontend before starting it: `$env:BACKEND_URL = "http://127.0.0.1:8001"` in PowerShell, or `export BACKEND_URL=http://127.0.0.1:8001` in bash.
+
+The frontend's API types are generated from the backend's OpenAPI spec. After changing the API, run `npm run api` from `frontend/` to update them, then `npm run build` to find any code that no longer matches.
+
 # journal
  
 ## 1. Assignment understanding and provided data shape analysis
@@ -69,7 +85,7 @@ part_sources              0
 ## 7. user selection/authenticaion + FE boilerplate
 
 1. first implement user seeding, then I am adding the FE boilerplate code with the first user selection screen next
-
+2. FE stack ready, connected with api specs from the BE
 
 
 # data relation model
