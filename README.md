@@ -1,3 +1,16 @@
+# Running the backend
+
+Needs [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs the right Python version.
+
+```
+cd backend
+uv sync                        # install dependencies
+uv run alembic upgrade head    # create or update the database
+uv run fastapi dev             # start the API
+```
+
+The API runs at http://127.0.0.1:8000, with its docs at http://127.0.0.1:8000/docs. Run the tests with `uv run pytest`, also from `backend/`.
+
 # journal
  
 ## 1. Assignment understanding and provided data shape analysis
@@ -26,8 +39,10 @@
 1. I made a choice to ignore most data that is not respecting the rules I picked, for simplicity and consistency. Those records will be reported with the reason why they were discarded, provided in separate csv files
 2. I finished this spec, and I will start with some coding next. I want to have some technical overview before I spec further,  because python (mainly it s ecosystem) is not a language that I am super fluent at. 
 
+## 4. BE foundation 
 
-
+1. I reasoned with claude by comparing my knowledge and terminology in the PHP/Laravel ecosystem and resoning about Python ecosystem equivalents. The focus was mainly database abstraction layer, api, testing and migrations. My point is to prove knowledge is transferable. 
+2. Running the health endpoint works.
 
 # data relation model
 
