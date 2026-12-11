@@ -92,6 +92,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/suppliers/{supplier_id}/flag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Flag Supplier */
+        post: operations["flag_supplier_suppliers__supplier_id__flag_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -166,6 +183,8 @@ export interface components {
             country: string | null;
             /** Unit Cost Cents */
             unit_cost_cents: number | null;
+            /** Flagged */
+            flagged: boolean;
         };
         /** SupplierItem */
         SupplierItem: {
@@ -177,6 +196,8 @@ export interface components {
             hq_country: string | null;
             /** Toy Count */
             toy_count: number;
+            /** Flagged */
+            flagged: boolean;
         };
         /** ToyDetail */
         ToyDetail: {
@@ -190,6 +211,8 @@ export interface components {
             retail_price_cents: number | null;
             /** Units Per Year */
             units_per_year: number | null;
+            /** Affected */
+            affected: boolean;
             /** Parts */
             parts: components["schemas"]["PartItem"][];
         };
@@ -205,6 +228,8 @@ export interface components {
             retail_price_cents: number | null;
             /** Units Per Year */
             units_per_year: number | null;
+            /** Affected */
+            affected: boolean;
         };
         /** UserOption */
         UserOption: {
@@ -402,6 +427,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    flag_supplier_suppliers__supplier_id__flag_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

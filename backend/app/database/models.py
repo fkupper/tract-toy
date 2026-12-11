@@ -3,7 +3,9 @@
 Optional columns can be empty because the import keeps rows with bad values (R8).
 """
 
-from sqlalchemy import ForeignKey, UniqueConstraint
+from datetime import datetime
+
+from sqlalchemy import ForeignKey, Index, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.connection import Base
@@ -85,3 +87,29 @@ class BillOfMaterials(Base):
     toy_id: Mapped[int] = mapped_column(ForeignKey("toys.id"), primary_key=True)
     part_id: Mapped[str] = mapped_column(ForeignKey("parts.id"), primary_key=True)
     quantity: Mapped[int | None]
+
+
+class Flag(Base):
+    """One finisher's finding that a supplier uses child labor (R26).
+
+    Every flag is active for now: resolving one is left out for time.
+    """
+
+    __tablename__ = "flags"
+    __table_args__ = (
+        # Partial, so that resolved flags won't prevent flagging the supplier again.
+        Index(
+            "uq_flags_active",
+            "finisher_id",
+            "supplier_id",
+            unique=True,
+            sqlite_where=text("status = 'active'"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    finisher_id: Mapped[str] = mapped_column(ForeignKey("finishers.id"))
+    supplier_id: Mapped[str] = mapped_column(ForeignKey("suppliers.id"))
+    status: Mapped[str] = mapped_column(server_default="active")  # or "resolved"
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())  # in UTC
+    resolved_at: Mapped[datetime | None]

@@ -37,6 +37,7 @@ class ToyItem(BaseModel):
     name: str | None
     retail_price_cents: int | None
     units_per_year: int | None
+    affected: bool
 
 
 class SourceItem(BaseModel):
@@ -48,6 +49,7 @@ class SourceItem(BaseModel):
     city: str | None
     country: str | None
     unit_cost_cents: int | None
+    flagged: bool  # the supplier is
 
 
 class PartItem(BaseModel):
@@ -69,3 +71,4 @@ class SupplierItem(BaseModel):
     name: str | None
     hq_country: str | None
     toy_count: int
+    flagged: bool

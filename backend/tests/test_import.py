@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from app.database.connection import Base, SessionLocal, engine
 from app.commands.importer.__main__ import DEFAULT_FOLDER
 from app.commands.importer.load import run_import
-from app.database.models import BillOfMaterials, Finisher, PartSource, Toy, User
+from app.database.models import BillOfMaterials, Finisher, Flag, PartSource, Toy, User
 
 
 @pytest.fixture(autouse=True)
@@ -31,12 +31,25 @@ def test_importing_twice_gives_the_row_counts_in_the_spec():
         "part_sources": 422,
         "toys": 305,
         "bill_of_materials": 10_648,
+        "flags": 0,
     }
     assert report.problems == []
 
     with SessionLocal() as session:
         finisher_ids = set(session.scalars(select(Finisher.id)))
         assert set(session.scalars(select(User.finisher_id))) == finisher_ids
+
+
+def test_importing_again_removes_flags(fin_1):
+    fin_1.post("/suppliers/SUP-1/flag")
+    with SessionLocal() as session:
+        assert session.scalar(select(func.count()).select_from(Flag)) == 1
+
+    with SessionLocal.begin() as session:
+        run_import(session, DEFAULT_FOLDER)
+
+    with SessionLocal() as session:
+        assert session.scalar(select(func.count()).select_from(Flag)) == 0
 
 
 # A small dataset with one valid chain (FIN-1, SUP-1, FAC-1, PRT-1, TOY-1) plus bad rows.

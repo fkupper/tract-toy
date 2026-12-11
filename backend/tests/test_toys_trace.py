@@ -5,11 +5,11 @@ def test_toys_are_the_finishers_own_sorted_by_code(fin_1, fin_2):
     assert fin_1.get("/toys").json() == [
         {
             "id": 2, "toy_code": "TOY-A", "name": "Car",
-            "retail_price_cents": 1000, "units_per_year": 10,
+            "retail_price_cents": 1000, "units_per_year": 10, "affected": False,
         },
         {
             "id": 1, "toy_code": "TOY-B", "name": None,
-            "retail_price_cents": None, "units_per_year": None,
+            "retail_price_cents": None, "units_per_year": None, "affected": False,
         },
     ]  # fmt: skip
     assert [toy["id"] for toy in fin_2.get("/toys").json()] == [3]
@@ -21,7 +21,7 @@ def test_toy_detail_has_every_source_of_every_part(fin_1):
     assert response.status_code == 200
     assert response.json() == {
         "id": 2, "toy_code": "TOY-A", "name": "Car",
-        "retail_price_cents": 1000, "units_per_year": 10,
+        "retail_price_cents": 1000, "units_per_year": 10, "affected": False,
         "parts": [
             {
                 "part_id": "PRT-1", "name": "Wheel", "quantity": 4,
@@ -30,13 +30,13 @@ def test_toy_detail_has_every_source_of_every_part(fin_1):
                         "supplier_id": "SUP-1", "supplier_name": "Supplier 1",
                         "factory_id": "FAC-1", "factory_name": "Plant 1",
                         "address_line": "1 Road", "city": "Hanoi",
-                        "country": "Vietnam", "unit_cost_cents": 440,
+                        "country": "Vietnam", "unit_cost_cents": 440, "flagged": False,
                     },
                     {
                         "supplier_id": "SUP-2", "supplier_name": "Supplier 2",
                         "factory_id": "FAC-2", "factory_name": "Plant 2",
                         "address_line": "2 Road", "city": "Pune",
-                        "country": "India", "unit_cost_cents": 418,
+                        "country": "India", "unit_cost_cents": 418, "flagged": False,
                     },
                 ],
             },
@@ -47,7 +47,7 @@ def test_toy_detail_has_every_source_of_every_part(fin_1):
                         "supplier_id": "SUP-2", "supplier_name": "Supplier 2",
                         "factory_id": "FAC-3", "factory_name": "Plant 3",
                         "address_line": None, "city": None,
-                        "country": "India", "unit_cost_cents": None,
+                        "country": "India", "unit_cost_cents": None, "flagged": False,
                     },
                 ],
             },

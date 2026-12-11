@@ -13,6 +13,7 @@ from app.database.models import (
     BillOfMaterials,
     Factory,
     Finisher,
+    Flag,
     Part,
     PartSource,
     Supplier,
@@ -87,7 +88,7 @@ def run_import(session: Session, folder: Path) -> Report:
 def delete_existing(session: Session) -> None:
     # A table must be emptied before the ones it points to.
     for model in (
-        BillOfMaterials, PartSource, Toy, Part, Factory, Supplier, User, Finisher,
+        Flag, BillOfMaterials, PartSource, Toy, Part, Factory, Supplier, User, Finisher,
     ):
         session.execute(delete(model))
 

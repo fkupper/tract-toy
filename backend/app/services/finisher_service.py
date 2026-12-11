@@ -1,8 +1,8 @@
-"""Everything a signed-in user can query. The rules are in specs/02 and 03.
+"""Everything a signed-in user can see and do. The rules are in specs/02, 03 and 04.
 
 Routes get this instead of the database and a finisher ID, so that they can't query
-another finisher's data by accident. Queries for toys must filter by self.finisher_id
-(R17, R18).
+another finisher's data by accident. Queries for toys and flags must filter by
+self.finisher_id (R17, R18, R19).
 """
 
 from collections.abc import Sequence
@@ -10,9 +10,18 @@ from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy import Row, Select, func, select
+from sqlalchemy.dialects.sqlite import insert
 
 from app.database.connection import DbSession
-from app.database.models import BillOfMaterials, Factory, Part, PartSource, Supplier, Toy
+from app.database.models import (
+    BillOfMaterials,
+    Factory,
+    Flag,
+    Part,
+    PartSource,
+    Supplier,
+    Toy,
+)
 from app.services.token_service import FinisherIdDep
 
 
@@ -65,6 +74,39 @@ class FinisherService:
             .group_by(Supplier.id)
             .order_by(toy_count.desc(), Supplier.id)
         ).all()
+
+    def flag_supplier(self, supplier_id: str) -> bool:
+        """False if the supplier doesn't exist."""
+        if self.db.get(Supplier, supplier_id) is None:
+            return False
+
+        # If it is already flagged, the unique index rejects the insert: do nothing.
+        self.db.execute(
+            insert(Flag)
+            .values(finisher_id=self.finisher_id, supplier_id=supplier_id)
+            .on_conflict_do_nothing()
+        )
+        self.db.commit()
+        return True
+
+    def flagged_supplier_ids(self) -> set[str]:
+        return set(self.db.scalars(self._flagged_suppliers()))
+
+    def affected_toy_ids(self) -> set[int]:
+        """Toys with a part that has at least one source from a flagged supplier (R27)."""
+        links = self._toy_supplier_links().subquery()
+        return set(
+            self.db.scalars(
+                select(links.c.toy_id).where(
+                    links.c.supplier_id.in_(self._flagged_suppliers())
+                )
+            )
+        )
+
+    def _flagged_suppliers(self) -> Select[tuple[str]]:
+        return select(Flag.supplier_id).where(
+            Flag.finisher_id == self.finisher_id, Flag.status == "active"
+        )
 
     def _toy_supplier_links(self) -> Select[tuple[int, str]]:
         """Every pair of one of the finisher's toys and a supplier of any of its parts.

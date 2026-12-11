@@ -229,6 +229,66 @@
         ]
       }
     },
+    "/suppliers/{supplier_id}/flag": {
+      "post": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Flag Supplier",
+        "operationId": "flag_supplier_suppliers__supplier_id__flag_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -436,6 +496,10 @@
               }
             ],
             "title": "Unit Cost Cents"
+          },
+          "flagged": {
+            "type": "boolean",
+            "title": "Flagged"
           }
         },
         "type": "object",
@@ -447,7 +511,8 @@
           "address_line",
           "city",
           "country",
-          "unit_cost_cents"
+          "unit_cost_cents",
+          "flagged"
         ],
         "title": "SourceItem"
       },
@@ -482,6 +547,10 @@
           "toy_count": {
             "type": "integer",
             "title": "Toy Count"
+          },
+          "flagged": {
+            "type": "boolean",
+            "title": "Flagged"
           }
         },
         "type": "object",
@@ -489,7 +558,8 @@
           "id",
           "name",
           "hq_country",
-          "toy_count"
+          "toy_count",
+          "flagged"
         ],
         "title": "SupplierItem"
       },
@@ -536,6 +606,10 @@
             ],
             "title": "Units Per Year"
           },
+          "affected": {
+            "type": "boolean",
+            "title": "Affected"
+          },
           "parts": {
             "items": {
               "$ref": "#/components/schemas/PartItem"
@@ -551,6 +625,7 @@
           "name",
           "retail_price_cents",
           "units_per_year",
+          "affected",
           "parts"
         ],
         "title": "ToyDetail"
@@ -597,6 +672,10 @@
               }
             ],
             "title": "Units Per Year"
+          },
+          "affected": {
+            "type": "boolean",
+            "title": "Affected"
           }
         },
         "type": "object",
@@ -605,7 +684,8 @@
           "toy_code",
           "name",
           "retail_price_cents",
-          "units_per_year"
+          "units_per_year",
+          "affected"
         ],
         "title": "ToyItem"
       },

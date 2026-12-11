@@ -14,7 +14,7 @@ This service lets a Finisher flag a Supplier and see which of its own toys are e
 - Supplier: a company that makes parts in its factories
 - Factory: one Supplier's site in a country
 - Flag: one Finisher's finding about a supplier. Can be active or resolved (flag resolving for lack o f time)
-- Exposure: every source of some part in the toy is flagged (changed by decision 4)
+- Exposure: at least one source of some part in the toy is from a flagged supplier (decision 4)
 
 
 # Decision log

@@ -116,6 +116,11 @@ part_sources              0
 ## 9. toys and suppliers API
 
 1. Claude split the remaining requirements into three chunks, and this commit is the first one: the token check, toys and suppliers API. I didn't like having queries inside the routes, so I asked for a service class tied to the signed-in finisher, so a route cannot query another user's data by accident. 2. The files in /app were fine in the beginning while I was figuring out how to work with this python stack. Now more components are being added so I moved things around, so files are grouped by role.
+2. The files in /app were fine in the beginning while I was figuring out how to work with this python stack. Now more components are being added so I moved things around, so files are grouped by role. (this message belonged to the previous commit, I did not save the readme before)
+
+## 10. flags and affected toys API
+
+1. This is the second chunk. A finisher can now flag a supplier, and the API tells which toys are affected and through which parts. Affected toys are calculated on each request instead of stored, so they cannot be out of date.
 
 # data relation model
 
@@ -194,5 +199,4 @@ erDiagram
 - A flag is one finisher's finding about a supplier, with at most one active flag per finisher and supplier. `status` and `resolved_at` are not used yet: every flag stays active, because resolving is left out for time.
 - Prices and costs are stored as integer cents.
 - Only IDs and `toy_code` are required in the imported tables. Any other value can be empty, because the import keeps rows with missing or invalid values.
-- `users` and `flags` are planned and don't exist in the database yet.
 - Exposure is not a table. It is calculated from the toy's parts, their sources and the finisher's active flags.

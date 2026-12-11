@@ -1,4 +1,4 @@
-"""The toy routes. The rules are in specs/03-toys-trace.md."""
+"""The toy routes. The rules are in specs/03-toys-trace.md and 04-flags-exposure.md."""
 
 from collections import defaultdict
 
@@ -13,7 +13,8 @@ router = APIRouter(tags=["toys"])
 
 @router.get("/toys")
 def list_toys(service: FinisherServiceDep) -> list[ToyItem]:
-    return [ToyItem(**toy_fields(toy)) for toy in service.toys()]
+    affected = service.affected_toy_ids()
+    return [ToyItem(**toy_fields(toy, affected)) for toy in service.toys()]
 
 
 @router.get("/toys/{toy_id}", responses={404: {"model": ErrorMessage}})
@@ -21,20 +22,23 @@ def get_toy(toy_id: int, service: FinisherServiceDep) -> ToyDetail:
     toy = service.find_toy(toy_id)
     if toy is None:
         raise HTTPException(404, "Toy not found")
-    return ToyDetail(**toy_fields(toy), parts=part_items(toy, service))
+    affected = service.affected_toy_ids()
+    return ToyDetail(**toy_fields(toy, affected), parts=part_items(toy, service))
 
 
-def toy_fields(toy: Toy) -> dict:
+def toy_fields(toy: Toy, affected: set[int]) -> dict:
     return {
         "id": toy.id,
         "toy_code": toy.toy_code,
         "name": toy.name,
         "retail_price_cents": toy.retail_price_cents,
         "units_per_year": toy.units_per_year,
+        "affected": toy.id in affected,
     }
 
 
 def part_items(toy: Toy, service: FinisherService) -> list[PartItem]:
+    flagged = service.flagged_supplier_ids()
     sources: dict[str, list[SourceItem]] = defaultdict(list)
     for source, factory, supplier in service.sources_of(toy):
         sources[source.part_id].append(
@@ -47,6 +51,7 @@ def part_items(toy: Toy, service: FinisherService) -> list[PartItem]:
                 city=factory.city,
                 country=factory.country,
                 unit_cost_cents=source.unit_cost_cents,
+                flagged=supplier.id in flagged,
             )
         )
 
