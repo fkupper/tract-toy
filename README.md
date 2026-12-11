@@ -16,9 +16,16 @@
 
 ## 2. Spec overview definition 
 
-- I took some time defining the overview (00-overview.md). My choice is to spend more time making sure the specs are clear, because most of the code will be done by agetns. 
-- Some decisions were made based the issues claude and I identified earlier with the provided data, and they are either open questions or a decision in the overview. I will be adding more as I continue. 
-- Started to reason about an upgraded data model with claude, and it went ahead of itself and added I think almost all columns. I am logging this to state that my initial idea at this point was just to refine the relations and not necessarely describe the whole schema. I will keep using it for as it seems to make sense. 
+1. I took some time defining the overview (00-overview.md). My choice is to spend more time making sure the specs are clear, because most of the code will be done by agetns. 
+2. Some decisions were made based the issues claude and I identified earlier with the provided data, and they are either open questions or a decision in the overview. I will be adding more as I continue. 
+3.  Started to reason about an upgraded data model with claude, and it went ahead of itself and added I think almost all columns. I am logging this to state that my initial idea at this point was just to refine the relations and not necessarely describe the whole schema. I will keep using it for as it seems to make sense. 
+4. I noticed I started using toom uch time writing specs manually so I am letting claude write them for me based on the iterations I am having with it for each part that I am specing. I am trying to list decision made so it is clear how I disagree with clade based on my initial suggestions. 
+
+## 3. Data import spec 
+
+1. I made a choice to ignore most data that is not respecting the rules I picked, for simplicity and consistency. Those records will be reported with the reason why they were discarded, provided in separate csv files
+2. I finished this spec, and I will start with some coding next. I want to have some technical overview before I spec further,  because python (mainly it s ecosystem) is not a language that I am super fluent at. 
+
 
 
 
