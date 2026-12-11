@@ -6,6 +6,7 @@ Needs [uv](https://docs.astral.sh/uv/getting-started/installation/), which insta
 cd backend
 uv sync                        # install dependencies
 uv run alembic upgrade head    # create or update the database
+uv run python -m app.importer  # load the CSV files, replacing existing data
 uv run fastapi dev             # start the API
 ```
 
@@ -47,7 +48,17 @@ The API runs at http://127.0.0.1:8000, with its docs at http://127.0.0.1:8000/do
 ## 5. Data import spec implementation
 
 1. My goal is now to start implemenmting this and have the database ready with the imported data. I will take it requirement by requirement, tackling them together when applicable.
-
+2. Second batch can already import data: 
+```
+uv run python -m app.importer
+finishers                 8
+parts                     0
+suppliers                50
+factories               232
+toys                      0
+bill_of_materials         0
+part_sources              0
+```
 
 # data relation model
 

@@ -1,0 +1,32 @@
+"""Run from backend/: uv run python -m app.importer [folder with the CSV files]"""
+
+import sys
+from pathlib import Path
+
+from sqlalchemy import func, select
+
+from app.database import BACKEND_DIR, Base, SessionLocal
+from app.importer.csv_files import ImportStopped
+from app.importer.load import run_import
+
+DEFAULT_FOLDER = BACKEND_DIR.parent / "assignment_data" / "toy_data"
+
+
+def main() -> None:
+    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_FOLDER
+
+    try:
+        # One transaction: commits at the end, or rolls everything back on an error.
+        with SessionLocal.begin() as session:
+            run_import(session, folder)
+    except ImportStopped as error:
+        sys.exit(f"Import stopped, existing data is unchanged: {error}")
+
+    with SessionLocal() as session:
+        for table in Base.metadata.sorted_tables:
+            count = session.scalar(select(func.count()).select_from(table))
+            print(f"{table.name:20}{count:>7,}")
+
+
+if __name__ == "__main__":
+    main()

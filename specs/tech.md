@@ -28,6 +28,7 @@ Run from `backend/`.
 | `uv run alembic revision --autogenerate -m "..."` | `doctrine:migrations:diff` |
 | `uv run alembic upgrade head` | `artisan migrate` |
 | `uv run alembic downgrade -1` | `artisan migrate:rollback --step=1` |
+| `uv run python -m app.importer` | `artisan db:seed` |
 | `uv run pytest` | `artisan test` |
 
 `uv run` uses the project's `.venv`, so there is no need to activate it.
@@ -36,6 +37,8 @@ Run from `backend/`.
 
 - `backend/app/main.py`: the API and its routes
 - `backend/app/database.py`: connection, session, and the `Base` class models extend
+- `backend/app/models.py`: the database tables
+- `backend/app/importer/`: the CSV import
 - `backend/migrations/`: Alembic setup; migrations go in `versions/`
 - `backend/fairtoy.db`: the database, not in git. The `DATABASE_URL` environment variable points to another one
 
