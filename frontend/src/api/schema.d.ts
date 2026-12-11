@@ -171,6 +171,8 @@ export interface components {
             supplier_id: string;
             /** Supplier Name */
             supplier_name: string | null;
+            /** Supplier Toy Count */
+            supplier_toy_count: number;
             /** Factory Id */
             factory_id: string;
             /** Factory Name */

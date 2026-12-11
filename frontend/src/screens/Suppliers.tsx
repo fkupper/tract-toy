@@ -1,15 +1,13 @@
 import { useCallback, useState } from 'react'
 import type { SignedInApi } from '../api/client'
-import type { components } from '../api/schema'
 import { formatNumber, formatText } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
-import FlagDialog from '../components/FlagDialog'
-
-type Supplier = components['schemas']['SupplierItem']
+import FlagDialog, { type FlaggableSupplier } from '../components/FlagDialog'
+import FlagStatus from '../components/FlagStatus'
 
 // R31
 export default function Suppliers({ api }: { api: SignedInApi }) {
-  const [flagging, setFlagging] = useState<Supplier | null>(null) // waiting for confirmation
+  const [flagging, setFlagging] = useState<FlaggableSupplier | null>(null) // to confirm
   const [result, reload] = useLoad(useCallback(() => api.GET('/suppliers'), [api]))
 
   return (
@@ -42,16 +40,11 @@ export default function Suppliers({ api }: { api: SignedInApi }) {
                   <td>{formatText(supplier.hq_country)}</td>
                   <td>{formatNumber(supplier.toy_count)}</td>
                   <td>
-                    {supplier.flagged ? (
-                      <mark>Flagged</mark>
-                    ) : (
-                      <button
-                        aria-label={`Flag ${formatText(supplier.name)} (${supplier.id})`}
-                        onClick={() => setFlagging(supplier)}
-                      >
-                        Flag
-                      </button>
-                    )}
+                    <FlagStatus
+                      supplier={supplier}
+                      flagged={supplier.flagged}
+                      onFlag={() => setFlagging(supplier)}
+                    />
                   </td>
                 </tr>
               ))}

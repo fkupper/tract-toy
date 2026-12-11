@@ -43,6 +43,7 @@ class ToyItem(BaseModel):
 class SourceItem(BaseModel):
     supplier_id: str
     supplier_name: str | None
+    supplier_toy_count: int  # how many of the finisher's toys use the supplier
     factory_id: str
     factory_name: str | None
     address_line: str | None

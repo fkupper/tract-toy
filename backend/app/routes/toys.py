@@ -39,12 +39,14 @@ def toy_fields(toy: Toy, affected: set[int]) -> dict:
 
 def part_items(toy: Toy, service: FinisherService) -> list[PartItem]:
     flagged = service.flagged_supplier_ids()
+    toy_counts = {s.id: count for s, count in service.suppliers_with_toy_count()}
     sources: dict[str, list[SourceItem]] = defaultdict(list)
     for source, factory, supplier in service.sources_of(toy):
         sources[source.part_id].append(
             SourceItem(
                 supplier_id=supplier.id,
                 supplier_name=supplier.name,
+                supplier_toy_count=toy_counts[supplier.id],
                 factory_id=factory.id,
                 factory_name=factory.name,
                 address_line=factory.address_line,

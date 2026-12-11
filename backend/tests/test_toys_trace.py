@@ -28,12 +28,14 @@ def test_toy_detail_has_every_source_of_every_part(fin_1):
                 "sources": [
                     {
                         "supplier_id": "SUP-1", "supplier_name": "Supplier 1",
+                        "supplier_toy_count": 1,
                         "factory_id": "FAC-1", "factory_name": "Plant 1",
                         "address_line": "1 Road", "city": "Hanoi",
                         "country": "Vietnam", "unit_cost_cents": 440, "flagged": False,
                     },
                     {
                         "supplier_id": "SUP-2", "supplier_name": "Supplier 2",
+                        "supplier_toy_count": 2,
                         "factory_id": "FAC-2", "factory_name": "Plant 2",
                         "address_line": "2 Road", "city": "Pune",
                         "country": "India", "unit_cost_cents": 418, "flagged": False,
@@ -45,6 +47,7 @@ def test_toy_detail_has_every_source_of_every_part(fin_1):
                 "sources": [
                     {
                         "supplier_id": "SUP-2", "supplier_name": "Supplier 2",
+                        "supplier_toy_count": 2,
                         "factory_id": "FAC-3", "factory_name": "Plant 3",
                         "address_line": None, "city": None,
                         "country": "India", "unit_cost_cents": None, "flagged": False,

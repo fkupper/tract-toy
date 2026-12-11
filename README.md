@@ -130,6 +130,7 @@ part_sources              0
 1. This is the last chunk, so all the requirements are now implemented. A finisher can see which toys are affected and why, and flag a supplier after confirming it.
 2. I also checked with claude which shortcuts were taken in the UI (deliberaly asked it to because I am out of time). The main shortcuts are no automated frontend tests and no URLs for the screens, and I am keeping both out due to time. With more time I would start with the tests, because a mistake in the UI could hide an affected toy.
 3. I added a router, it was horible to navigate the app without it. 
+4. I added one last addtion contradicting the specfirst approach. This was very minor so I asked claude directly to add the flag button to the toy detail page. It has one side effect with the `supplier_toy_count` attribute missing in the context (it was added), but I left it as it. 
 
 # data relation model
 

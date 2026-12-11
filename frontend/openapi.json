@@ -438,6 +438,10 @@
             ],
             "title": "Supplier Name"
           },
+          "supplier_toy_count": {
+            "type": "integer",
+            "title": "Supplier Toy Count"
+          },
           "factory_id": {
             "type": "string",
             "title": "Factory Id"
@@ -506,6 +510,7 @@
         "required": [
           "supplier_id",
           "supplier_name",
+          "supplier_toy_count",
           "factory_id",
           "factory_name",
           "address_line",

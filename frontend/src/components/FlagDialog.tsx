@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SignedInApi } from '../api/client'
-import type { components } from '../api/schema'
 import { formatText, formatToys } from '../lib/format'
+
+export type FlaggableSupplier = { id: string; name: string | null; toy_count: number }
 
 type Props = {
   api: SignedInApi
-  supplier: components['schemas']['SupplierItem']
+  supplier: FlaggableSupplier
   onCancel: () => void
   onFlagged: () => void
 }

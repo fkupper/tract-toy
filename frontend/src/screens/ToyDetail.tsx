@@ -1,13 +1,16 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useParams } from 'react-router'
 import type { SignedInApi } from '../api/client'
 import type { components } from '../api/schema'
+import FlagDialog, { type FlaggableSupplier } from '../components/FlagDialog'
+import FlagStatus from '../components/FlagStatus'
 import { formatCents, formatNumber, formatText } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 
 type Toy = components['schemas']['ToyDetail']
 type Part = components['schemas']['PartItem']
 type Source = components['schemas']['SourceItem']
+type OnFlag = (supplier: FlaggableSupplier) => void
 
 // R30
 export default function ToyDetail({ api }: { api: SignedInApi }) {
@@ -16,7 +19,8 @@ export default function ToyDetail({ api }: { api: SignedInApi }) {
     () => api.GET('/toys/{toy_id}', { params: { path: { toy_id: toyId } } }),
     [api, toyId],
   )
-  const [result] = useLoad(load)
+  const [result, reload] = useLoad(load)
+  const [flagging, setFlagging] = useState<FlaggableSupplier | null>(null) // to confirm
 
   if (result.status === 'loading') return <p aria-busy="true">Loading toy</p>
   if (result.status === 'failed') {
@@ -48,12 +52,23 @@ export default function ToyDetail({ api }: { api: SignedInApi }) {
       </p>
       <h2>Parts</h2>
       <p>When a part has two sources, we don't know which one this toy uses.</p>
-      <PartsTable toy={toy} />
+      <PartsTable toy={toy} onFlag={setFlagging} />
+      {flagging && (
+        <FlagDialog
+          api={api}
+          supplier={flagging}
+          onCancel={() => setFlagging(null)}
+          onFlagged={() => {
+            setFlagging(null)
+            reload()
+          }}
+        />
+      )}
     </>
   )
 }
 
-function PartsTable({ toy }: { toy: Toy }) {
+function PartsTable({ toy, onFlag }: { toy: Toy; onFlag: OnFlag }) {
   return (
     <div className="overflow-auto">
       <table>
@@ -64,10 +79,11 @@ function PartsTable({ toy }: { toy: Toy }) {
             <th>Factory</th>
             <th>Supplier</th>
             <th>Unit cost</th>
+            <th>Child labor</th>
           </tr>
         </thead>
         {flaggedFirst(toy.parts).map((part) => (
-          <PartRows key={part.part_id} part={part} />
+          <PartRows key={part.part_id} part={part} onFlag={onFlag} />
         ))}
       </table>
     </div>
@@ -75,7 +91,7 @@ function PartsTable({ toy }: { toy: Toy }) {
 }
 
 // One row per source. The part itself is only in the first one, spanning them all.
-function PartRows({ part }: { part: Part }) {
+function PartRows({ part, onFlag }: { part: Part; onFlag: OnFlag }) {
   const rowSpan = Math.max(part.sources.length, 1)
   const partCells = (
     <>
@@ -93,7 +109,7 @@ function PartRows({ part }: { part: Part }) {
       <tbody>
         <tr>
           {partCells}
-          <td colSpan={3}>{formatText(null)}</td>
+          <td colSpan={4}>{formatText(null)}</td>
         </tr>
       </tbody>
     )
@@ -104,14 +120,20 @@ function PartRows({ part }: { part: Part }) {
       {part.sources.map((source, index) => (
         <tr key={source.factory_id}>
           {index === 0 && partCells}
-          <SourceCells source={source} />
+          <SourceCells source={source} onFlag={onFlag} />
         </tr>
       ))}
     </tbody>
   )
 }
 
-function SourceCells({ source }: { source: Source }) {
+function SourceCells({ source, onFlag }: { source: Source; onFlag: OnFlag }) {
+  const supplier = {
+    id: source.supplier_id,
+    name: source.supplier_name,
+    toy_count: source.supplier_toy_count,
+  }
+
   return (
     <>
       <td>
@@ -123,11 +145,18 @@ function SourceCells({ source }: { source: Source }) {
         </small>
       </td>
       <td>
-        {formatText(source.supplier_name)} {source.flagged && <mark>Flagged</mark>}
+        {formatText(supplier.name)}
         <br />
-        <small>{source.supplier_id}</small>
+        <small>{supplier.id}</small>
       </td>
       <td>{formatCents(source.unit_cost_cents)}</td>
+      <td>
+        <FlagStatus
+          supplier={supplier}
+          flagged={source.flagged}
+          onFlag={() => onFlag(supplier)}
+        />
+      </td>
     </>
   )
 }
