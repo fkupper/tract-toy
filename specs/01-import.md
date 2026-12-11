@@ -29,7 +29,7 @@ Not imported from CSV: users (seeded, see 02) and flags (start empty, see 04).
 
 - **R3 One part, many sources**: Given a `part_id` appears on two rows with different factories, when imported, then there is one part with two part sources, each keeping its own unit cost.
   - Example: PRT-0235 is made in FAC-0104 (SUP-022) at 4.40 and in FAC-0008 (SUP-002) at 4.18.
-- **R4 Supplier comes from the factory**: Given a row in `parts.csv`, when its `supplier_id` is not the supplier that owns its `factory_id`, then the factory's supplier is used and the mismatch is reported. The supplier is not stored on the part source.
+- **R4 Supplier comes from the factory**: Given a row in `parts.csv`, when its `supplier_id` is not the supplier that owns its `factory_id`, then the factory's supplier is used and the mismatch is reported as fixed. This includes a `supplier_id` that is empty or does not exist. The supplier is not stored on the part source.
 
 ## Toys and bill of materials
 
@@ -74,6 +74,7 @@ Not imported from CSV: users (seeded, see 02) and flags (start empty, see 04).
 3. Money is stored as integer cents. Rejected: exact decimals, which SQLite stores as floating point (see [tech.md](tech.md)).
 4. Numbers must be plain digits: prices and costs with up to two decimals, quantities and yearly units without any. Rejected: accepting anything Python can read as a number, because that includes `NaN` and `1_000`.
 5. Spaces around values are ignored and blank lines are skipped, without reporting them.
+6. A wrong, empty or unknown `supplier_id` in `parts.csv` is fixed (R4). Rejected: discarding the row (R6, R8), because the value is not stored and losing the row would hide which supplier makes the part.
 
 # Out of scope
 

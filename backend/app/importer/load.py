@@ -20,7 +20,7 @@ from app.models import (
 )
 
 # A row is discarded when one of these is empty (R8).
-# The supplier_id in parts.csv is not here: it isn't stored, so the row is still useful.
+# The supplier_id in parts.csv is not here: R4 takes the supplier from the factory.
 ID_COLUMNS = {
     "finishers.csv": ["finisher_id"],
     "suppliers.csv": ["supplier_id"],
@@ -43,10 +43,11 @@ def run_import(session: Session, folder: Path) -> Report:
     session.add_all(load_finishers(rows["finishers.csv"], report))
     session.add_all(load_suppliers(rows["suppliers.csv"], report))
     session.flush()
-    session.add_all(load_factories(rows["factories.csv"], report))
+    factories = load_factories(rows["factories.csv"], report)
+    session.add_all(factories)
     session.add_all(load_parts(rows["parts.csv"], report))
     session.flush()
-    session.add_all(load_part_sources(rows["parts.csv"], report))
+    session.add_all(load_part_sources(rows["parts.csv"], factories, report))
     toys = load_toys(rows["toys.csv"], report)
     session.add_all(toys)
     session.flush()  # gives each toy its ID
@@ -131,7 +132,18 @@ def load_parts(rows: list[Row], report: Report) -> list[Part]:
     return list(parts.values())
 
 
-def load_part_sources(rows: list[Row], report: Report) -> list[PartSource]:
+def load_part_sources(
+    rows: list[Row], factories: list[Factory], report: Report
+) -> list[PartSource]:
+    """The supplier isn't stored: it is the one that owns the factory (R4)."""
+    owners = {factory.id: factory.supplier_id for factory in factories}
+    for row in rows:
+        supplier_id, factory_id = row.values["supplier_id"], row.values["factory_id"]
+        owner = owners.get(factory_id)
+        if owner and supplier_id != owner:
+            reason = f"R4: supplier_id '{supplier_id}' does not own {factory_id}"
+            report.fixed(row, f"{reason}, used {owner}")
+
     return [
         PartSource(
             part_id=row.values["part_id"],

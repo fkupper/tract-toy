@@ -52,6 +52,8 @@ FAC-1,SUP-1,Plant,,,Vietnam
     "parts.csv": """\
 part_id,part_name,supplier_id,factory_id,unit_cost_usd
 PRT-1,wheel,SUP-1,FAC-1,1.234
+PRT-2,axle,SUP-9,FAC-1,1
+PRT-3,door,,FAC-1,1
 """,
     "toys.csv": """\
 toy_id,toy_name,finisher_id,retail_price_usd,units_per_year
@@ -78,6 +80,8 @@ def test_bad_rows_are_reported(tmp_path):
         ("finishers.csv", 2, "R8: finisher_name is empty", "kept"),
         ("finishers.csv", 3, "R8: finisher_id is empty", "discarded"),
         ("parts.csv", 2, "R8: unit_cost_usd '1.234' is not a number above zero with up to two decimals", "kept"),
+        ("parts.csv", 3, "R4: supplier_id 'SUP-9' does not own FAC-1, used SUP-1", "fixed"),
+        ("parts.csv", 4, "R4: supplier_id '' does not own FAC-1, used SUP-1", "fixed"),
         ("toys.csv", 2, "R8: retail_price_usd '-5' is not a number above zero with up to two decimals", "kept"),
         ("toys.csv", 2, "R8: units_per_year 'NaN' is not a whole number above zero", "kept"),
         ("toys.csv", 3, "R8: row has 6 columns, expected 5", "discarded"),
@@ -89,5 +93,5 @@ def test_bad_rows_are_reported(tmp_path):
     with SessionLocal() as session:
         assert session.scalars(select(Finisher.name)).all() == [None]
         assert session.scalars(select(Toy.toy_code)).all() == ["TOY-1"]
-        assert session.scalars(select(PartSource.unit_cost_cents)).all() == [None]
+        assert session.scalars(select(PartSource.unit_cost_cents)).all() == [None, 100, 100]
         assert session.scalars(select(BillOfMaterials.quantity)).all() == [None]

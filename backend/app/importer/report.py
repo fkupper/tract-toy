@@ -23,6 +23,9 @@ class Report:
     def kept(self, row: Row, reason: str) -> None:
         self.problems.append(Problem(row, reason, KEPT))
 
+    def fixed(self, row: Row, reason: str) -> None:
+        self.problems.append(Problem(row, reason, FIXED))
+
     def discarded(self, row: Row, reason: str) -> None:
         self.problems.append(Problem(row, reason, DISCARDED))
 
