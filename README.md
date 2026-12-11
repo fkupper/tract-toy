@@ -88,6 +88,11 @@ part_sources              0
 2. FE stack ready, connected with api specs from the BE
 3. user picker added, now I am sure both fe and be are working without any major tech hiccup, so I will finish epccing everything else, then implement.
 
+## 8. remaining spec
+
+1. I Am getting short on time, I invested most of it polishing, modeling and understanding the model. At this point the spec is ready, and I am commiting all of them together to save time, ideally I would add them separately. Additionally I am scoping out some features (listed in the spec files what is scoped out).
+2. I am keeping the UI very shallow and simple, creating UI from scratch is not on my strong side, so instead of tackling issues I know are common, I chose to list them as out for now due to time.
+
 # data relation model
 
 ```mermaid
@@ -162,7 +167,7 @@ erDiagram
 - A toy is made of many parts and a part can be used in many toys. `bill_of_materials` links them and records the quantity.
 - A part has one or more sources. A `part_source` is the factory that makes the part and its cost; the supplier comes from the factory.
 - A supplier has many factories.
-- A flag is one finisher's finding about a supplier, with at most one active flag per finisher and supplier.
+- A flag is one finisher's finding about a supplier, with at most one active flag per finisher and supplier. `status` and `resolved_at` are not used yet: every flag stays active, because resolving is left out for time.
 - Prices and costs are stored as integer cents.
 - Only IDs and `toy_code` are required in the imported tables. Any other value can be empty, because the import keeps rows with missing or invalid values.
 - `users` and `flags` are planned and don't exist in the database yet.

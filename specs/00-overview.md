@@ -13,16 +13,18 @@ This service lets a Finisher flag a Supplier and see which of its own toys are e
 - Part source: one supplier and factory making a part and the cost
 - Supplier: a company that makes parts in its factories
 - Factory: one Supplier's site in a country
-- Flag: one Finisher's finding about a supplier. Can be active or resolved
-- Exposure: every source of some part in the toy is flagged
+- Flag: one Finisher's finding about a supplier. Can be active or resolved (flag resolving for lack o f time)
+- Exposure: every source of some part in the toy is flagged (changed by decision 4)
+
 
 # Decision log
 1. Duplicate part_id with two suppliers: part + part_source
 2. Same toy code under two Finishers: one toy each, shared bill of materials on both
 3. Flags owned per Finisher. Rejected: global because one Finisher could affect other Finishers with false/wrong claims and could leak data from
+4. One flagged source is enough to expose a toy, even if the part has another source. We don't know which source was used, and a false alarm is safer than a missed toy. Rejected: confirmed vs possible exposure, left out for time because it needs a second status in the rules and the screens
 
 # Open questions
-1. Which source does a toy with a dual sourced part really use? Assumption: unknown
+1. Which source does a toy with a dual sourced part really use? Assumption: unknown, so it could be either one (see decision 4)
 2. Whose bill of materials is a shared toy code? Assumption: both Finishers
 3. Authentication: answered, a user picker without password that returns a signed token (see [02-auth-isolation.md](02-auth-isolation.md))
 
