@@ -6,6 +6,13 @@
 - The assignment is clear enough to start with, but before I start modeling the overview, I want to look at the CSV files. 
 - Becasue the data is quite extensive, I will use AI to help me find inconsistencies and to be aware of from the beggining. I am aiming potential traps like duplicate records or rows with more columns than the cvs defines.
 - in fact I will draft in initial data relation model before handling it to the AI agent to look for inconsistencies, having this context will help the agent infer better resoning and get better results with inconsistent data. 
+- claude reported some details that can change my initial moedel, I am taking note for reference and will continue: 
+  - parts can have two suppliers
+  - toys can belong to two finishers, 
+  - Missing address and city,
+  - repeated factory names
+  - unused records
+  - copy paste from claude: "The CSVs are structurally clean: there are no rows with extra columns and no exact duplicate rows. **The real trap is that `toy_id` and `part_id` aren't unique**, which breaks two relations in your draft model."
 
 # data relation model
 
