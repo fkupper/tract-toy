@@ -24,9 +24,9 @@ This service lets a Finisher flag a Supplier and see which of its own toys are e
 # Open questions
 1. Which source does a toy with a dual sourced part really use? Assumption: unknown
 2. Whose bill of materials is a shared toy code? Assumption: both Finishers
-3. Authentication: assignment mentions something simple, I am leaning towards a user selection without password -> creates a session 
+3. Authentication: answered, a user picker without password that returns a signed token (see [02-auth-isolation.md](02-auth-isolation.md))
 
 # Security concerns 
-1. The Finisher comes only from the session token. No route accepts a finisher or user ID from any other source
+1. The Finisher comes only from the signed token. No route accepts a finisher or user ID from any other source, except the user ID picked when signing in
 2. Asking for another Finisher's record/data returns 404, never 403
 3. Flags and exposure are never visible across Finishers

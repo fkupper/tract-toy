@@ -61,6 +61,11 @@ part_sources              0
 ```
 3. I finished importing, data on sqlite looks ok and clean
 
+## 6. auth isolation spec 
+
+1. The detials about user seeding and the very simple authentication layer are defined, as per the assesment
+2. I opted to add a single place where any user can be impersonated and that simulates authentication
+
 # data relation model
 
 ```mermaid
