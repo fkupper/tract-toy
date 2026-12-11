@@ -44,7 +44,10 @@ backend/
   migrations/       database changes
   tests/
 frontend/
-  src/              React screens
+  src/              React app
+    screens/        one file per screen
+    components/     pieces used inside a screen
+    lib/            helpers: loading data, formatting, saved session
     api/            API client, with types generated from the backend
 ```
 
@@ -121,6 +124,11 @@ part_sources              0
 ## 10. flags and affected toys API
 
 1. This is the second chunk. A finisher can now flag a supplier, and the API tells which toys are affected and through which parts. Affected toys are calculated on each request instead of stored, so they cannot be out of date.
+
+## 11. toys, toy detail and suppliers screens
+
+1. This is the last chunk, so all the requirements are now implemented. A finisher can see which toys are affected and why, and flag a supplier after confirming it.
+2. I also checked with claude which shortcuts were taken in the UI (deliberaly asked it to because I am out of time). The main shortcuts are no automated frontend tests and no URLs for the screens, and I am keeping both out due to time. With more time I would start with the tests, because a mistake in the UI could hide an affected toy.
 
 # data relation model
 

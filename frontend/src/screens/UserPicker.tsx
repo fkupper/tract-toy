@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { api } from './api/client'
-import type { components } from './api/schema'
-import type { Session } from './session'
+import { api } from '../api/client'
+import type { components } from '../api/schema'
+import type { Session } from '../lib/session'
 
 type User = components['schemas']['UserOption']
 

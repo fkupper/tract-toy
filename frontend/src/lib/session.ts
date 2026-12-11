@@ -1,4 +1,4 @@
-import type { components } from './api/schema'
+import type { components } from '../api/schema'
 
 // Who is signed in: the token and the names to show. Kept in localStorage, so
 // refreshing the page doesn't sign the user out.
