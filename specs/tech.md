@@ -36,6 +36,7 @@ Run from `backend/`.
 # Files
 
 - `backend/app/main.py`: the API and its routes
+- `backend/app/auth.py`: the user list and sign-in routes
 - `backend/app/database.py`: connection, session, and the `Base` class models extend
 - `backend/app/models.py`: the database tables
 - `backend/app/importer/`: the CSV import

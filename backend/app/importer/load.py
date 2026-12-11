@@ -17,6 +17,7 @@ from app.models import (
     PartSource,
     Supplier,
     Toy,
+    User,
 )
 
 # A row is discarded when one of these is empty (R8).
@@ -64,9 +65,11 @@ def run_import(session: Session, folder: Path) -> Report:
     delete_existing(session)
 
     # Flushing after each file saves it before the next one points to it.
-    session.add_all(load_finishers(rows["finishers.csv"], report))
+    finishers = load_finishers(rows["finishers.csv"], report)
+    session.add_all(finishers)
     session.add_all(load_suppliers(rows["suppliers.csv"], report))
     session.flush()
+    session.add_all(seed_users(finishers))
     factories = load_factories(rows["factories.csv"], report)
     session.add_all(factories)
     session.add_all(load_parts(rows["parts.csv"], report))
@@ -83,7 +86,9 @@ def run_import(session: Session, folder: Path) -> Report:
 
 def delete_existing(session: Session) -> None:
     # A table must be emptied before the ones it points to.
-    for model in (BillOfMaterials, PartSource, Toy, Part, Factory, Supplier, Finisher):
+    for model in (
+        BillOfMaterials, PartSource, Toy, Part, Factory, Supplier, User, Finisher,
+    ):
         session.execute(delete(model))
 
 
@@ -166,6 +171,14 @@ def load_finishers(rows: list[Row], report: Report) -> list[Finisher]:
             hq_country=text(row, "hq_country", report),
         )
         for row in rows
+    ]
+
+
+def seed_users(finishers: list[Finisher]) -> list[User]:
+    """One user per finisher, not read from a file (R14)."""
+    return [
+        User(finisher_id=finisher.id, name=f"{finisher.name or finisher.id} user")
+        for finisher in finishers
     ]
 
 

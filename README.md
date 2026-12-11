@@ -61,10 +61,16 @@ part_sources              0
 ```
 3. I finished importing, data on sqlite looks ok and clean
 
-## 6. auth isolation spec 
+## 6. auth isolation spec
 
 1. The detials about user seeding and the very simple authentication layer are defined, as per the assesment
 2. I opted to add a single place where any user can be impersonated and that simulates authentication
+
+## 7. user selection/authenticaion + FE boilerplate
+
+1. first implement user seeding, then I am adding the FE boilerplate code with the first user selection screen next
+
+
 
 # data relation model
 

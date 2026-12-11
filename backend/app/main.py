@@ -1,9 +1,11 @@
 from fastapi import FastAPI
 from sqlalchemy import text
 
+from app import auth
 from app.database import SessionDep
 
 app = FastAPI(title="FairToy API")
+app.include_router(auth.router)
 
 
 @app.get("/health")

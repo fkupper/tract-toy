@@ -16,7 +16,7 @@ Terms are defined in [00-overview.md](00-overview.md).
 | Endpoint | Token | Result |
 | --- | --- | --- |
 | `GET /users` | No | Users to pick from, with their Finisher's name |
-| `POST /sessions` with `user_id` | No | A signed token, with the user's and Finisher's names. 404 if the user does not exist |
+| `POST /sessions` with `user_id` | No | A signed token, with the user's and Finisher's names (201). 404 if the user does not exist |
 
 # Requirements
 

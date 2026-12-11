@@ -17,6 +17,16 @@ class Finisher(Base):
     hq_country: Mapped[str | None]
 
 
+class User(Base):
+    """Someone who works for one finisher. Seeded by the import (R14)."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    finisher_id: Mapped[str] = mapped_column(ForeignKey("finishers.id"))
+    name: Mapped[str]
+
+
 class Supplier(Base):
     __tablename__ = "suppliers"
 

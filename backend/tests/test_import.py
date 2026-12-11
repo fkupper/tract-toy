@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from app.database import Base, SessionLocal, engine
 from app.importer.__main__ import DEFAULT_FOLDER
 from app.importer.load import run_import
-from app.models import BillOfMaterials, Finisher, PartSource, Toy
+from app.models import BillOfMaterials, Finisher, PartSource, Toy, User
 
 
 @pytest.fixture(autouse=True)
@@ -24,6 +24,7 @@ def test_importing_twice_gives_the_row_counts_in_the_spec():
         }
     assert counts == {
         "finishers": 8,
+        "users": 8,
         "suppliers": 50,
         "factories": 232,
         "parts": 400,
@@ -32,6 +33,10 @@ def test_importing_twice_gives_the_row_counts_in_the_spec():
         "bill_of_materials": 10_648,
     }
     assert report.problems == []
+
+    with SessionLocal() as session:
+        finisher_ids = set(session.scalars(select(Finisher.id)))
+        assert set(session.scalars(select(User.finisher_id))) == finisher_ids
 
 
 # A small dataset with one valid chain (FIN-1, SUP-1, FAC-1, PRT-1, TOY-1) plus bad rows.
@@ -131,6 +136,7 @@ def test_bad_rows_are_reported(tmp_path):
     # Bad values never hide the link between a toy and a supplier.
     with SessionLocal() as session:
         assert session.scalars(select(Finisher.name)).all() == [None]
+        assert session.scalars(select(User.name)).all() == ["FIN-1 user"]
         assert session.scalars(select(Toy.toy_code)).all() == ["TOY-1"]
         assert session.scalars(select(PartSource.unit_cost_cents)).all() == [None, 100, 100, 200]
         assert session.scalars(select(BillOfMaterials.quantity)).all() == [None]
