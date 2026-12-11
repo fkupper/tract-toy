@@ -10,7 +10,7 @@ uv run python -m app.importer  # load the CSV files, replacing existing data
 uv run fastapi dev             # start the API
 ```
 
-The API runs at http://127.0.0.1:8000, with its docs at http://127.0.0.1:8000/docs. Run the tests with `uv run pytest`, also from `backend/`.
+The API runs at http://127.0.0.1:8000, with its docs at http://127.0.0.1:8000/docs. The import lists any problems in `import_output/report.csv`, and saves discarded rows in `import_output/discarded/`. Run the tests with `uv run pytest`, also from `backend/`.
 
 # journal
  
@@ -59,6 +59,7 @@ toys                      0
 bill_of_materials         0
 part_sources              0
 ```
+3. I finished importing, data on sqlite looks ok and clean
 
 # data relation model
 

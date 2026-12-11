@@ -110,6 +110,24 @@ def test_bad_rows_are_reported(tmp_path):
         ("bill_of_materials.csv", 2, "R8: quantity '0' is not a whole number above zero", "kept"),
     }  # fmt: skip
 
+    # Discarded rows are saved as they were, and files of an earlier import are removed.
+    discarded = tmp_path / "output" / "discarded"
+    discarded.mkdir(parents=True)
+    (discarded / "suppliers_discarded.csv").touch()
+    report.write(tmp_path / "output")
+    assert {file.name for file in discarded.iterdir()} == {
+        "finishers_discarded.csv",
+        "factories_discarded.csv",
+        "parts_discarded.csv",
+        "toys_discarded.csv",
+        "bill_of_materials_discarded.csv",
+    }
+    lines = (discarded / "toys_discarded.csv").read_text("utf-8-sig").splitlines()
+    assert lines[:2] == [
+        "line_number,reason,toy_id,toy_name,finisher_id,retail_price_usd,units_per_year",
+        '3,"R8: row has 6 columns, expected 5",TOY-2,Extra,FIN-1,5,100,extra',
+    ]
+
     # Bad values never hide the link between a toy and a supplier.
     with SessionLocal() as session:
         assert session.scalars(select(Finisher.name)).all() == [None]

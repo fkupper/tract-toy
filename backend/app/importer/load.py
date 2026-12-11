@@ -52,7 +52,7 @@ UNIQUE_COLUMNS = {
 def run_import(session: Session, folder: Path) -> Report:
     """Replaces all imported data. The caller commits, or rolls back on an error."""
     files = read_files(folder)  # may stop the import, so it runs before any change
-    report = Report()
+    report = Report(columns={name: file.columns for name, file in files.items()})
 
     # The files are in order: each one comes after the files it points to.
     rows: dict[str, list[Row]] = {}
