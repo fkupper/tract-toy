@@ -7,7 +7,8 @@ from pathlib import Path
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from app.importer.csv_files import CsvFile, read_files
+from app.importer.csv_files import CsvFile, Row, read_files
+from app.importer.report import Report
 from app.models import (
     BillOfMaterials,
     Factory,
@@ -18,26 +19,41 @@ from app.models import (
     Toy,
 )
 
+# A row is discarded when one of these is empty (R8).
+# The supplier_id in parts.csv is not here: it isn't stored, so the row is still useful.
+ID_COLUMNS = {
+    "finishers.csv": ["finisher_id"],
+    "suppliers.csv": ["supplier_id"],
+    "factories.csv": ["factory_id", "supplier_id"],
+    "parts.csv": ["part_id", "factory_id"],
+    "toys.csv": ["toy_id", "finisher_id"],
+    "bill_of_materials.csv": ["toy_id", "part_id"],
+}
 
-def run_import(session: Session, folder: Path) -> None:
+
+def run_import(session: Session, folder: Path) -> Report:
     """Replaces all imported data. The caller commits, or rolls back on an error."""
     files = read_files(folder)  # may stop the import, so it runs before any change
+    report = Report()
+    rows = {name: usable_rows(file, report) for name, file in files.items()}
 
     delete_existing(session)
 
     # Flushing after each file saves it before the next one points to it.
-    session.add_all(load_finishers(files["finishers.csv"]))
-    session.add_all(load_suppliers(files["suppliers.csv"]))
+    session.add_all(load_finishers(rows["finishers.csv"], report))
+    session.add_all(load_suppliers(rows["suppliers.csv"], report))
     session.flush()
-    session.add_all(load_factories(files["factories.csv"]))
-    session.add_all(load_parts(files["parts.csv"]))
+    session.add_all(load_factories(rows["factories.csv"], report))
+    session.add_all(load_parts(rows["parts.csv"], report))
     session.flush()
-    session.add_all(load_part_sources(files["parts.csv"]))
-    toys = load_toys(files["toys.csv"])
+    session.add_all(load_part_sources(rows["parts.csv"], report))
+    toys = load_toys(rows["toys.csv"], report)
     session.add_all(toys)
     session.flush()  # gives each toy its ID
-    session.add_all(load_bill_of_materials(files["bill_of_materials.csv"], toys))
+    session.add_all(load_bill_of_materials(rows["bill_of_materials.csv"], toys, report))
     session.flush()
+
+    return report
 
 
 def delete_existing(session: Session) -> None:
@@ -46,111 +62,148 @@ def delete_existing(session: Session) -> None:
         session.execute(delete(model))
 
 
-def load_finishers(file: CsvFile) -> list[Finisher]:
+def usable_rows(file: CsvFile, report: Report) -> list[Row]:
+    """Discards rows with missing or extra columns, or with an empty ID (R8)."""
+    usable = []
+    for row in file.rows:
+        found, expected = len(row.original), len(file.columns)
+        if found != expected:
+            report.discarded(row, f"R8: row has {found} columns, expected {expected}")
+            continue
+
+        empty = [column for column in ID_COLUMNS[file.name] if not row.values[column]]
+        if empty:
+            report.discarded(row, f"R8: {', '.join(empty)} is empty")
+            continue
+
+        usable.append(row)
+    return usable
+
+
+# Loading each table
+
+
+def load_finishers(rows: list[Row], report: Report) -> list[Finisher]:
     return [
         Finisher(
             id=row.values["finisher_id"],
-            name=text(row.values["finisher_name"]),
-            hq_country=text(row.values["hq_country"]),
+            name=text(row, "finisher_name", report),
+            hq_country=text(row, "hq_country", report),
         )
-        for row in file.rows
+        for row in rows
     ]
 
 
-def load_suppliers(file: CsvFile) -> list[Supplier]:
+def load_suppliers(rows: list[Row], report: Report) -> list[Supplier]:
     return [
         Supplier(
             id=row.values["supplier_id"],
-            name=text(row.values["supplier_name"]),
-            hq_country=text(row.values["hq_country"]),
+            name=text(row, "supplier_name", report),
+            hq_country=text(row, "hq_country", report),
         )
-        for row in file.rows
+        for row in rows
     ]
 
 
-def load_factories(file: CsvFile) -> list[Factory]:
+def load_factories(rows: list[Row], report: Report) -> list[Factory]:
     return [
         Factory(
             id=row.values["factory_id"],
             supplier_id=row.values["supplier_id"],
-            name=text(row.values["factory_name"]),
-            address_line=text(row.values["address_line"]),
-            city=text(row.values["city"]),
-            country=text(row.values["country"]),
+            name=text(row, "factory_name", report),
+            # A missing address is expected, so it isn't reported or guessed (R9).
+            address_line=row.values["address_line"] or None,
+            city=row.values["city"] or None,
+            country=text(row, "country", report),
         )
-        for row in file.rows
+        for row in rows
     ]
 
 
-def load_parts(file: CsvFile) -> list[Part]:
+def load_parts(rows: list[Row], report: Report) -> list[Part]:
     """A part has one row per source, so its ID can repeat. The first name is kept."""
     parts: dict[str, Part] = {}
-    for row in file.rows:
+    for row in rows:
         part_id = row.values["part_id"]
-        if part_id not in parts:
-            parts[part_id] = Part(id=part_id, name=text(row.values["part_name"]))
+        name = text(row, "part_name", report)
+        part = parts.setdefault(part_id, Part(id=part_id, name=name))
+        part.name = part.name or name
     return list(parts.values())
 
 
-def load_part_sources(file: CsvFile) -> list[PartSource]:
+def load_part_sources(rows: list[Row], report: Report) -> list[PartSource]:
     return [
         PartSource(
             part_id=row.values["part_id"],
             factory_id=row.values["factory_id"],
-            unit_cost_cents=cents(row.values["unit_cost_usd"]),
+            unit_cost_cents=cents(row, "unit_cost_usd", report),
         )
-        for row in file.rows
+        for row in rows
     ]
 
 
-def load_toys(file: CsvFile) -> list[Toy]:
+def load_toys(rows: list[Row], report: Report) -> list[Toy]:
     """One toy per row, so a code listed under two finishers becomes two toys (R5)."""
     return [
         Toy(
             finisher_id=row.values["finisher_id"],
             toy_code=row.values["toy_id"],
-            name=text(row.values["toy_name"]),
-            retail_price_cents=cents(row.values["retail_price_usd"]),
-            units_per_year=whole_number(row.values["units_per_year"]),
+            name=text(row, "toy_name", report),
+            retail_price_cents=cents(row, "retail_price_usd", report),
+            units_per_year=whole_number(row, "units_per_year", report),
         )
-        for row in file.rows
+        for row in rows
     ]
 
 
-def load_bill_of_materials(file: CsvFile, toys: list[Toy]) -> list[BillOfMaterials]:
+def load_bill_of_materials(
+    rows: list[Row], toys: list[Toy], report: Report
+) -> list[BillOfMaterials]:
     """The file doesn't say which finisher's toy it means, so each gets a copy (R5)."""
     toys_by_code: dict[str, list[Toy]] = defaultdict(list)
     for toy in toys:
         toys_by_code[toy.toy_code].append(toy)
 
-    return [
-        BillOfMaterials(
-            toy_id=toy.id,
-            part_id=row.values["part_id"],
-            quantity=whole_number(row.values["quantity"]),
-        )
-        for row in file.rows
-        for toy in toys_by_code[row.values["toy_id"]]
-    ]
+    bill_of_materials = []
+    for row in rows:
+        # Read once per row, so a bad value isn't reported for every copy.
+        quantity = whole_number(row, "quantity", report)
+        for toy in toys_by_code[row.values["toy_id"]]:
+            bill_of_materials.append(
+                BillOfMaterials(
+                    toy_id=toy.id, part_id=row.values["part_id"], quantity=quantity
+                )
+            )
+    return bill_of_materials
 
 
-def text(value: str) -> str | None:
-    """An empty value is stored as null, never guessed (R9)."""
-    return value or None
+# Reading values. A bad one is reported and stored as empty, and its row is kept (R8).
 
 
-def cents(value: str) -> int | None:
-    """Converts "4.4" to 440 without using floats (R12). None if it is not valid."""
+def text(row: Row, column: str, report: Report) -> str | None:
+    value = row.values[column]
+    if not value:
+        report.kept(row, f"R8: {column} is empty")
+        return None
+    return value
+
+
+def cents(row: Row, column: str, report: Report) -> int | None:
+    """Converts "4.4" to 440 without using floats (R12)."""
+    value = row.values[column]
     match = re.fullmatch(r"([0-9]{1,9})(?:\.([0-9]{1,2}))?", value)
-    if match is None:
+    amount = int(match[1]) * 100 + int((match[2] or "").ljust(2, "0")) if match else 0
+    if amount == 0:
+        expected = "a number above zero with up to two decimals"
+        report.kept(row, f"R8: {column} '{value}' is not {expected}")
         return None
-    whole, decimals = match.groups(default="")
-    amount = int(whole) * 100 + int(decimals.ljust(2, "0"))
-    return amount or None  # must be above zero
+    return amount
 
 
-def whole_number(value: str) -> int | None:
-    """None if it is not a whole number above zero."""
-    if re.fullmatch(r"[0-9]{1,12}", value) is None:
+def whole_number(row: Row, column: str, report: Report) -> int | None:
+    value = row.values[column]
+    number = int(value) if re.fullmatch(r"[0-9]{1,12}", value) else 0
+    if number == 0:
+        report.kept(row, f"R8: {column} '{value}' is not a whole number above zero")
         return None
-    return int(value) or None
+    return number

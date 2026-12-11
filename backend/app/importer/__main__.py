@@ -8,8 +8,10 @@ from sqlalchemy import func, select
 from app.database import BACKEND_DIR, Base, SessionLocal
 from app.importer.csv_files import ImportStopped
 from app.importer.load import run_import
+from app.importer.report import DISCARDED, FIXED, KEPT
 
 DEFAULT_FOLDER = BACKEND_DIR.parent / "assignment_data" / "toy_data"
+OUTPUT_FOLDER = BACKEND_DIR.parent / "import_output"
 
 
 def main() -> None:
@@ -18,7 +20,8 @@ def main() -> None:
     try:
         # One transaction: commits at the end, or rolls everything back on an error.
         with SessionLocal.begin() as session:
-            run_import(session, folder)
+            report = run_import(session, folder)
+            report_path = report.write(OUTPUT_FOLDER)
     except ImportStopped as error:
         sys.exit(f"Import stopped, existing data is unchanged: {error}")
 
@@ -26,6 +29,9 @@ def main() -> None:
         for table in Base.metadata.sorted_tables:
             count = session.scalar(select(func.count()).select_from(table))
             print(f"{table.name:20}{count:>7,}")
+
+    actions = ", ".join(f"{report.count(a)} {a}" for a in (KEPT, FIXED, DISCARDED))
+    print(f"\nProblems: {len(report.problems)} ({actions})\nReport: {report_path}")
 
 
 if __name__ == "__main__":

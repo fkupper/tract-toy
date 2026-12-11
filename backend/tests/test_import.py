@@ -1,16 +1,21 @@
+import pytest
 from sqlalchemy import func, select
 
 from app.database import Base, SessionLocal, engine
 from app.importer.__main__ import DEFAULT_FOLDER
 from app.importer.load import run_import
+from app.models import BillOfMaterials, Finisher, PartSource, Toy
+
+
+@pytest.fixture(autouse=True)
+def tables():
+    Base.metadata.create_all(engine)
 
 
 def test_importing_twice_gives_the_row_counts_in_the_spec():
-    Base.metadata.create_all(engine)
-
     for _ in range(2):
         with SessionLocal.begin() as session:
-            run_import(session, DEFAULT_FOLDER)
+            report = run_import(session, DEFAULT_FOLDER)
 
     with SessionLocal() as session:
         counts = {
@@ -26,3 +31,63 @@ def test_importing_twice_gives_the_row_counts_in_the_spec():
         "toys": 305,
         "bill_of_materials": 10_648,
     }
+    assert report.problems == []
+
+
+# A small dataset with one valid chain (FIN-1, SUP-1, FAC-1, PRT-1, TOY-1) plus bad rows.
+BROKEN_FILES = {
+    "finishers.csv": """\
+finisher_id,finisher_name,hq_country
+FIN-1,,Denmark
+,No ID,Denmark
+""",
+    "suppliers.csv": """\
+supplier_id,supplier_name,hq_country
+SUP-1,Orient,Poland
+""",
+    "factories.csv": """\
+factory_id,supplier_id,factory_name,address_line,city,country
+FAC-1,SUP-1,Plant,,,Vietnam
+""",
+    "parts.csv": """\
+part_id,part_name,supplier_id,factory_id,unit_cost_usd
+PRT-1,wheel,SUP-1,FAC-1,1.234
+""",
+    "toys.csv": """\
+toy_id,toy_name,finisher_id,retail_price_usd,units_per_year
+TOY-1,Car,FIN-1,-5,NaN
+TOY-2,Extra,FIN-1,5,100,extra
+TOY-3,Short,FIN-1
+""",
+    "bill_of_materials.csv": """\
+toy_id,part_id,quantity
+TOY-1,PRT-1,0
+""",
+}
+
+
+def test_bad_rows_are_reported(tmp_path):
+    for name, content in BROKEN_FILES.items():
+        (tmp_path / name).write_text(content, encoding="utf-8")
+
+    with SessionLocal.begin() as session:
+        report = run_import(session, tmp_path)
+
+    found = {(p.row.file, p.row.line_number, p.reason, p.action) for p in report.problems}
+    assert found == {
+        ("finishers.csv", 2, "R8: finisher_name is empty", "kept"),
+        ("finishers.csv", 3, "R8: finisher_id is empty", "discarded"),
+        ("parts.csv", 2, "R8: unit_cost_usd '1.234' is not a number above zero with up to two decimals", "kept"),
+        ("toys.csv", 2, "R8: retail_price_usd '-5' is not a number above zero with up to two decimals", "kept"),
+        ("toys.csv", 2, "R8: units_per_year 'NaN' is not a whole number above zero", "kept"),
+        ("toys.csv", 3, "R8: row has 6 columns, expected 5", "discarded"),
+        ("toys.csv", 4, "R8: row has 3 columns, expected 5", "discarded"),
+        ("bill_of_materials.csv", 2, "R8: quantity '0' is not a whole number above zero", "kept"),
+    }  # fmt: skip
+
+    # Bad values never hide the link between a toy and a supplier.
+    with SessionLocal() as session:
+        assert session.scalars(select(Finisher.name)).all() == [None]
+        assert session.scalars(select(Toy.toy_code)).all() == ["TOY-1"]
+        assert session.scalars(select(PartSource.unit_cost_cents)).all() == [None]
+        assert session.scalars(select(BillOfMaterials.quantity)).all() == [None]

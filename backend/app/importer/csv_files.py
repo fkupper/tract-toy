@@ -23,6 +23,7 @@ class ImportStopped(Exception):
 
 @dataclass
 class Row:
+    file: str
     line_number: int
     original: list[str]  # exactly as in the file
     values: dict[str, str]  # by column name, without surrounding spaces
@@ -59,7 +60,7 @@ def read_file(path: Path) -> CsvFile:
             stripped = [value.strip() for value in original]
             if any(stripped):  # skip blank lines
                 values = dict(zip(columns, stripped))
-                rows.append(Row(line_number, original, values))
+                rows.append(Row(path.name, line_number, original, values))
             line_number = reader.line_num + 1
 
     return CsvFile(path.name, columns, rows)

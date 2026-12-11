@@ -21,7 +21,7 @@ Not imported from CSV: users (seeded, see 02) and flags (start empty, see 04).
 
 ## Running the import
 
-- **R1 Keep what can be traced**: Given a row has a problem, when the import runs, then every other row is still imported, and the problem is listed in an import report with the file, line number, reason, and what was done (kept, fixed or discarded). A row is discarded only when it cannot be linked or identified (R6, R7, R8).
+- **R1 Keep what can be traced**: Given a row has a problem, when the import runs, then every other row is still imported, and the problem is listed in an import report (`import_output/report.csv`) with the file, line number, reason, and what was done (kept, fixed or discarded). A row is discarded only when it cannot be linked or identified (R6, R7, R8).
   - The import stops, leaving existing data unchanged, only when a file or an expected column is missing.
 - **R2 Repeatable**: Given the import already ran, when it runs again, then all existing data is replaced, including flags, and the row counts match the table above.
 
@@ -48,7 +48,7 @@ Not imported from CSV: users (seeded, see 02) and flags (start empty, see 04).
   If a `part_id` appears with two different names, the first name is kept and the difference is reported. Both sources are still imported.
 - **R8 Invalid values**:
   - Given a row has an empty ID, or missing or extra columns, when imported, then it is discarded and reported.
-  - Given a price, cost, quantity or yearly units is not a number above zero, when imported, then the row is kept, the value is stored as empty, and it is reported. A bad number must not hide a link between a toy and a supplier.
+  - Given a price, cost, quantity or yearly units is not a valid number above zero, when imported, then the row is kept, the value is stored as empty, and it is reported. A bad number must not hide a link between a toy and a supplier.
   - Given any other value is empty, when imported, then the row is kept and the empty value is reported, except for addresses (R9).
 - **R13 Discarded rows file**: Given rows from a CSV file were discarded, when the import ends, then a CSV file with those rows is generated for that source file, named `<source>_discarded.csv` (for example `parts_discarded.csv`).
   - Its columns are `line_number` and `reason`, followed by the original columns with their values unchanged. If a row had extra values, they stay at the end of the row.
@@ -72,6 +72,8 @@ Not imported from CSV: users (seeded, see 02) and flags (start empty, see 04).
 1. Import what we can and report the rest. Rejected: failing the whole import on one bad row, because customer data is expected to be messy. The risk is that a discarded row hides an exposed toy, so no row is discarded silently. The current files trigger none of R4, R6, R7 or R8, so their report is empty and no discarded rows file is generated.
 2. Importing again replaces everything, flags included. Rejected: updating existing records, because the CSVs are a one-time seed.
 3. Money is stored as integer cents. Rejected: exact decimals, which SQLite stores as floating point (see [tech.md](tech.md)).
+4. Numbers must be plain digits: prices and costs with up to two decimals, quantities and yearly units without any. Rejected: accepting anything Python can read as a number, because that includes `NaN` and `1_000`.
+5. Spaces around values are ignored and blank lines are skipped, without reporting them.
 
 # Out of scope
 
