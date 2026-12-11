@@ -1,0 +1,32 @@
+# Problem and user
+
+A finisher must be able to find and act on child labor from its suppliers.
+A Finisher builds toys from parts made by Suppliers in their Factories.
+When a Supplier is found using child labour the Finisher must halt orders and recall affected toys.
+This service lets a Finisher flag a Supplier and see which of its own toys are exposed, traced toy -> part -> source -> supplier -> factory.
+
+# Glossary
+
+- Finisher: the customer (tenant); owns its toys, users and flags
+- Toy: one Finisher product, unique by Finisher and toy code
+- Part: a component listed on a toy's bill of materials with a quantity
+- Part source: one supplier and factory making a part and the cost
+- Supplier: a company that makes parts in its factories
+- Factory: one Supplier's site in a country
+- Flag: one Finisher's finding about a supplier. Can be active or resolved
+- Exposure: every source of some part in the toy is flagged
+
+# Decision log
+1. Duplicate part_id with two suppliers: part + part_source
+2. Same toy code under two Finishers: one toy each, shared bill of materials on both
+3. Flags owned per Finisher. Rejected: global because one Finisher could affect other Finishers with false/wrong claims and could leak data from
+
+# Open questions
+1. Which source does a toy with a dual sourced part really use? Assumption: unknown
+2. Whose bill of materials is a shared toy code? Assumption: both Finishers
+3. Authentication: assignment mentions something simple, I am leaning towards a user selection without password -> creates a session 
+
+# Security concerns 
+1. The Finisher comes only from the session token. No route accepts a finisher or user ID from any other source
+2. Asking for another Finisher's record/data returns 404, never 403
+3. Flags and exposure are never visible across Finishers
