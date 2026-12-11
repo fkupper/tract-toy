@@ -1,10 +1,10 @@
 import pytest
 from sqlalchemy import func, select
 
-from app.database import Base, SessionLocal, engine
-from app.importer.__main__ import DEFAULT_FOLDER
-from app.importer.load import run_import
-from app.models import BillOfMaterials, Finisher, PartSource, Toy, User
+from app.database.connection import Base, SessionLocal, engine
+from app.commands.importer.__main__ import DEFAULT_FOLDER
+from app.commands.importer.load import run_import
+from app.database.models import BillOfMaterials, Finisher, PartSource, Toy, User
 
 
 @pytest.fixture(autouse=True)

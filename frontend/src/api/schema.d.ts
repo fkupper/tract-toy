@@ -41,6 +41,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/toys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Toys */
+        get: operations["list_toys_toys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/toys/{toy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Toy */
+        get: operations["get_toy_toys__toy_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Suppliers */
+        get: operations["list_suppliers_suppliers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -72,6 +123,17 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** PartItem */
+        PartItem: {
+            /** Part Id */
+            part_id: string;
+            /** Name */
+            name: string | null;
+            /** Quantity */
+            quantity: number | null;
+            /** Sources */
+            sources: components["schemas"]["SourceItem"][];
+        };
         /** SignIn */
         SignIn: {
             /** User Id */
@@ -85,6 +147,64 @@ export interface components {
             user_name: string;
             /** Finisher Name */
             finisher_name: string;
+        };
+        /** SourceItem */
+        SourceItem: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Factory Id */
+            factory_id: string;
+            /** Factory Name */
+            factory_name: string | null;
+            /** Address Line */
+            address_line: string | null;
+            /** City */
+            city: string | null;
+            /** Country */
+            country: string | null;
+            /** Unit Cost Cents */
+            unit_cost_cents: number | null;
+        };
+        /** SupplierItem */
+        SupplierItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Hq Country */
+            hq_country: string | null;
+            /** Toy Count */
+            toy_count: number;
+        };
+        /** ToyDetail */
+        ToyDetail: {
+            /** Id */
+            id: number;
+            /** Toy Code */
+            toy_code: string;
+            /** Name */
+            name: string | null;
+            /** Retail Price Cents */
+            retail_price_cents: number | null;
+            /** Units Per Year */
+            units_per_year: number | null;
+            /** Parts */
+            parts: components["schemas"]["PartItem"][];
+        };
+        /** ToyItem */
+        ToyItem: {
+            /** Id */
+            id: number;
+            /** Toy Code */
+            toy_code: string;
+            /** Name */
+            name: string | null;
+            /** Retail Price Cents */
+            retail_price_cents: number | null;
+            /** Units Per Year */
+            units_per_year: number | null;
         };
         /** UserOption */
         UserOption: {
@@ -175,6 +295,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_toys_toys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToyItem"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    get_toy_toys__toy_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                toy_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToyDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_suppliers_suppliers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierItem"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
                 };
             };
         };

@@ -4,10 +4,10 @@ Needs [uv](https://docs.astral.sh/uv/getting-started/installation/), which insta
 
 ```
 cd backend
-uv sync                        # install dependencies
-uv run alembic upgrade head    # create or update the database
-uv run python -m app.importer  # load the CSV files, replacing existing data
-uv run fastapi dev             # start the API
+uv sync                                # install dependencies
+uv run alembic upgrade head            # create or update the database
+uv run python -m app.commands.importer  # load the CSV files, replacing existing data
+uv run fastapi dev                     # start the API
 ```
 
 The API runs at http://127.0.0.1:8000, with its docs at http://127.0.0.1:8000/docs. The import lists any problems in `import_output/report.csv`, and saves discarded rows in `import_output/discarded/`. Run the tests with `uv run pytest`, also from `backend/`.
@@ -27,6 +27,26 @@ The app runs at http://localhost:5173.
 If another program uses port 8000, start the backend on another port with `uv run fastapi dev --port 8001`, and tell the frontend before starting it: `$env:BACKEND_URL = "http://127.0.0.1:8001"` in PowerShell, or `export BACKEND_URL=http://127.0.0.1:8001` in bash.
 
 The frontend's API types are generated from the backend's OpenAPI spec. After changing the API, run `npm run api` from `frontend/` to update them, then `npm run build` to find any code that no longer matches.
+
+# Folder structure
+
+```
+assignment_data/    the assignment and its CSV files
+specs/              requirements and decisions
+backend/
+  app/
+    main.py         starts the API and registers the routes
+    schemas.py      the JSON the API receives and returns
+    routes/         endpoints
+    services/       queries for the signed-in finisher, and sign-in tokens
+    database/       connection and tables
+    commands/       scripts: CSV import and API spec export
+  migrations/       database changes
+  tests/
+frontend/
+  src/              React screens
+    api/            API client, with types generated from the backend
+```
 
 # journal
  
@@ -92,6 +112,10 @@ part_sources              0
 
 1. I Am getting short on time, I invested most of it polishing, modeling and understanding the model. At this point the spec is ready, and I am commiting all of them together to save time, ideally I would add them separately. Additionally I am scoping out some features (listed in the spec files what is scoped out).
 2. I am keeping the UI very shallow and simple, creating UI from scratch is not on my strong side, so instead of tackling issues I know are common, I chose to list them as out for now due to time.
+
+## 9. toys and suppliers API
+
+1. Claude split the remaining requirements into three chunks, and this commit is the first one: the token check, toys and suppliers API. I didn't like having queries inside the routes, so I asked for a service class tied to the signed-in finisher, so a route cannot query another user's data by accident. 2. The files in /app were fine in the beginning while I was figuring out how to work with this python stack. Now more components are being added so I moved things around, so files are grouped by role.
 
 # data relation model
 

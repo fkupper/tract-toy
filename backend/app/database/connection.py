@@ -9,7 +9,7 @@ from fastapi import Depends
 from sqlalchemy import MetaData, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-BACKEND_DIR = Path(__file__).resolve().parent.parent
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 DATABASE_URL = os.environ.get(
     "DATABASE_URL", f"sqlite:///{(BACKEND_DIR / 'fairtoy.db').as_posix()}"
 )
@@ -47,11 +47,11 @@ class Base(DeclarativeBase):
 SessionLocal = sessionmaker(engine)
 
 
-def get_session() -> Iterator[Session]:
-    """One session per request, closed when the request ends."""
+def get_db() -> Iterator[Session]:
+    """One database session per request, closed when the request ends."""
     with SessionLocal() as session:
         yield session
 
 
-# Use as a route parameter type and FastAPI injects the session.
-SessionDep = Annotated[Session, Depends(get_session)]
+# Use as a route parameter type and FastAPI injects the database session.
+DbSession = Annotated[Session, Depends(get_db)]

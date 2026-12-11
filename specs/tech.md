@@ -10,11 +10,32 @@ The rest of the file is generated based on the implementation plan I ran with AI
 | --- | --- | --- |
 | Composer, `composer.json`, `composer.lock` | uv, `pyproject.toml`, `uv.lock` | uv also installs the Python version. `.venv/` is `vendor/` |
 | Routes + controllers | FastAPI | The route is a decorator on the function: `@app.get("/health")` |
-| Service container, middleware | `Depends()` | Declared per route, as a parameter type (see `SessionDep`) |
+| Service container, middleware | `Depends()` | Declared per route, as a parameter type (see `DbSession`) |
 | FormRequest + API Resource | Pydantic | One tool for input validation and output shape |
 | Doctrine | SQLAlchemy 2 | `session.add(toy)`, `session.commit()` are `persist()`, `flush()` |
 | Doctrine Migrations | Alembic | Compares the models with the database and writes the migration |
 | PHPUnit / Pest | pytest | Plain functions and `assert` |
+
+# Backend folders
+
+The code in `backend/app/` is grouped by role, like in Laravel.
+
+| Folder or file | Laravel / Doctrine | Contains |
+| --- | --- | --- |
+| `main.py` | `bootstrap/app.php` | Starts the API, registers the routes and decides which need a token |
+| `routes/` | Routes + controllers | One file per topic. Reads the request, calls a service, and returns a schema or an error such as 404 |
+| `schemas.py` | FormRequests + API Resources | The JSON the API receives and returns |
+| `services/finisher_service.py` | Service class | Queries for the signed-in Finisher's data |
+| `services/token_service.py` | Auth middleware | Creates and checks tokens |
+| `database/` | `config/database.php` + entities | Connection and tables |
+| `commands/` | Artisan commands | CSV import and API spec export |
+
+```
+request -> routes -> services -> database
+response <- routes (as schemas)
+```
+
+Routes for a Finisher's data use `FinisherService`, never the database directly. The service already knows which Finisher is signed in, so its queries can filter by it (see [02-auth-isolation.md](02-auth-isolation.md)). Only the sign-in routes and `/health` use the database directly, because nobody is signed in there.
 
 # Commands
 
@@ -28,7 +49,7 @@ Run from `backend/`.
 | `uv run alembic revision --autogenerate -m "..."` | `doctrine:migrations:diff` |
 | `uv run alembic upgrade head` | `artisan migrate` |
 | `uv run alembic downgrade -1` | `artisan migrate:rollback --step=1` |
-| `uv run python -m app.importer` | `artisan db:seed` |
+| `uv run python -m app.commands.importer` | `artisan db:seed` |
 | `uv run pytest` | `artisan test` |
 
 `uv run` uses the project's `.venv`, so there is no need to activate it.

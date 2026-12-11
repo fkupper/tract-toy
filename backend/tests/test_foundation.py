@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app.database import DATABASE_URL, SessionLocal
+from app.database.connection import DATABASE_URL, SessionLocal
 from app.main import app
 
 

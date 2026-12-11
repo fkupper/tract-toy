@@ -1,14 +1,14 @@
-"""Run from backend/: uv run python -m app.importer [folder with the CSV files]"""
+"""Run from backend/: uv run python -m app.commands.importer [folder with the CSV files]"""
 
 import sys
 from pathlib import Path
 
 from sqlalchemy import func, select
 
-from app.database import BACKEND_DIR, Base, SessionLocal
-from app.importer.csv_files import ImportStopped
-from app.importer.load import run_import
-from app.importer.report import DISCARDED, FIXED, KEPT
+from app.database.connection import BACKEND_DIR, Base, SessionLocal
+from app.commands.importer.csv_files import ImportStopped
+from app.commands.importer.load import run_import
+from app.commands.importer.report import DISCARDED, FIXED, KEPT
 
 DEFAULT_FOLDER = BACKEND_DIR.parent / "assignment_data" / "toy_data"
 OUTPUT_FOLDER = BACKEND_DIR.parent / "import_output"

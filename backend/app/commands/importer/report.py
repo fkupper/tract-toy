@@ -4,7 +4,7 @@ import csv
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from app.importer.csv_files import Row
+from app.commands.importer.csv_files import Row
 
 KEPT, FIXED, DISCARDED = "kept", "fixed", "discarded"
 

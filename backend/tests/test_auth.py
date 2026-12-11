@@ -2,10 +2,10 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from app.auth import ALGORITHM, SECRET_KEY
-from app.database import Base, SessionLocal, engine
+from app.services.token_service import ALGORITHM, SECRET_KEY, create_token
+from app.database.connection import Base, SessionLocal, engine
 from app.main import app
-from app.models import Finisher, User
+from app.database.models import Finisher, User
 
 client = TestClient(app)
 
@@ -46,3 +46,36 @@ def test_signing_in_as_an_unknown_user_returns_404():
 
     assert response.status_code == 404
     assert "token" not in response.json()
+
+
+PUBLIC = {("get", "/users"), ("post", "/sessions"), ("get", "/health")}
+ROUTES = [
+    (method, path)
+    for path, methods in app.openapi()["paths"].items()
+    for method in methods
+]
+
+
+def test_only_the_expected_routes_are_public():
+    """Covers every route in the app, so a new one can't be left open by accident."""
+    good = create_token(User(id=1))
+    bad_tokens = {
+        "not a token": "abc",
+        "altered": good[:-5] + ("AAAAA" if good[-5:] != "AAAAA" else "BBBBB"),
+        "signed with another key": jwt.encode({"sub": "1"}, "x" * 32, ALGORITHM),
+        "unsigned": jwt.encode({"sub": "1"}, None, "none"),
+        "without a user": jwt.encode({}, SECRET_KEY, ALGORITHM),
+        "of a user that does not exist": create_token(User(id=999)),
+    }
+    protected = [route for route in ROUTES if route not in PUBLIC]
+    assert protected and PUBLIC <= set(ROUTES)
+
+    for method, path in protected:
+        url = path.replace("{toy_id}", "1")
+        assert client.request(method, url).status_code == 401, f"no token: {path}"
+        for problem, token in bad_tokens.items():
+            headers = {"Authorization": f"Bearer {token}"}
+            response = client.request(method, url, headers=headers)
+            assert response.status_code == 401, f"token {problem}: {path}"
+        headers = {"Authorization": f"Bearer {good}"}
+        assert client.request(method, url, headers=headers).status_code != 401

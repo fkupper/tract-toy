@@ -6,7 +6,7 @@ Optional columns can be empty because the import keeps rows with bad values (R8)
 from sqlalchemy import ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import Base
+from app.database.connection import Base
 
 
 class Finisher(Base):
