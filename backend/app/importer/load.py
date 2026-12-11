@@ -1,6 +1,7 @@
 """Loads the CSV files into the database. The rules (R1, R2...) are in specs/01-import.md."""
 
 import re
+from collections import defaultdict
 from pathlib import Path
 
 from sqlalchemy import delete
@@ -32,6 +33,10 @@ def run_import(session: Session, folder: Path) -> None:
     session.add_all(load_parts(files["parts.csv"]))
     session.flush()
     session.add_all(load_part_sources(files["parts.csv"]))
+    toys = load_toys(files["toys.csv"])
+    session.add_all(toys)
+    session.flush()  # gives each toy its ID
+    session.add_all(load_bill_of_materials(files["bill_of_materials.csv"], toys))
     session.flush()
 
 
@@ -98,6 +103,37 @@ def load_part_sources(file: CsvFile) -> list[PartSource]:
     ]
 
 
+def load_toys(file: CsvFile) -> list[Toy]:
+    """One toy per row, so a code listed under two finishers becomes two toys (R5)."""
+    return [
+        Toy(
+            finisher_id=row.values["finisher_id"],
+            toy_code=row.values["toy_id"],
+            name=text(row.values["toy_name"]),
+            retail_price_cents=cents(row.values["retail_price_usd"]),
+            units_per_year=whole_number(row.values["units_per_year"]),
+        )
+        for row in file.rows
+    ]
+
+
+def load_bill_of_materials(file: CsvFile, toys: list[Toy]) -> list[BillOfMaterials]:
+    """The file doesn't say which finisher's toy it means, so each gets a copy (R5)."""
+    toys_by_code: dict[str, list[Toy]] = defaultdict(list)
+    for toy in toys:
+        toys_by_code[toy.toy_code].append(toy)
+
+    return [
+        BillOfMaterials(
+            toy_id=toy.id,
+            part_id=row.values["part_id"],
+            quantity=whole_number(row.values["quantity"]),
+        )
+        for row in file.rows
+        for toy in toys_by_code[row.values["toy_id"]]
+    ]
+
+
 def text(value: str) -> str | None:
     """An empty value is stored as null, never guessed (R9)."""
     return value or None
@@ -111,3 +147,10 @@ def cents(value: str) -> int | None:
     whole, decimals = match.groups(default="")
     amount = int(whole) * 100 + int(decimals.ljust(2, "0"))
     return amount or None  # must be above zero
+
+
+def whole_number(value: str) -> int | None:
+    """None if it is not a whole number above zero."""
+    if re.fullmatch(r"[0-9]{1,12}", value) is None:
+        return None
+    return int(value) or None
